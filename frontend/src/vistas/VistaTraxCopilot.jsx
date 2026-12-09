@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { calcularEtapasCompletadas } from '../utilidades/etapasCompletadas.js';
 import BarraEtapasFlujo from '../componentes/BarraEtapasFlujo.jsx';
 import EtapaAprobacionHitl from '../componentes/EtapaAprobacionHitl.jsx';
 import EtapaAuditoriaAsIs from '../componentes/EtapaAuditoriaAsIs.jsx';
@@ -142,7 +143,7 @@ function EspacioOperativoPrincipal({ flujo, rolSeleccionado }) {
   return <ContenidoEtapaActiva flujo={flujo} rolActual={rolSeleccionado} />;
 }
 
-/** Vista 1: flujo operativo TraxCopilot (etapas 1 a 8). */
+/** Vista 1 (Trax Router): flujo operativo TraxCopilot, etapas 1 a 8. */
 export default function VistaTraxCopilot({ flujo, rolSeleccionado }) {
   return (
     <>
@@ -152,6 +153,7 @@ export default function VistaTraxCopilot({ flujo, rolSeleccionado }) {
         resultadoDemanda={flujo.resultadoDemanda}
         reglasIa={flujo.reglasIa}
         rutasOptimizadas={flujo.rutasOptimizadas}
+        etapasCompletadas={calcularEtapasCompletadas(flujo)}
         alSeleccionarEtapa={flujo.setEtapaActiva}
       />
       <main className="area-trabajo">

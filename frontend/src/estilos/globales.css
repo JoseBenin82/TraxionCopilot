@@ -5,6 +5,8 @@
   --azul-acento: #1d4ed8;
   --esmeralda: #0f766e;
   --esmeralda-claro: #ccfbf1;
+  --turquesa: #0e9fb5;
+  --turquesa-oscuro: #0b7f92;
   --ambar: #b45309;
   --ambar-claro: #fef3c7;
   --rojo-alerta: #b91c1c;
@@ -111,50 +113,103 @@ body {
 }
 
 .lista-etapas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
+/* Cada etapa mide lo que su titulo; el detalle se despliega con hover, foco, seleccion o al concluir. */
 .boton-etapa {
-  border: 1px solid var(--borde-suave);
-  background: #f8fafc;
-  border-radius: 10px;
-  padding: 8px 10px;
-  text-align: left;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font: inherit;
   cursor: pointer;
-  transition: all 0.15s ease;
-  color: var(--texto-principal);
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.boton-etapa:hover {
-  border-color: var(--azul-acento);
-  background: #eff6ff;
+.boton-etapa.pendiente {
+  background: #e5e7eb;
+  border-color: #d1d5db;
+  color: #6b7280;
 }
 
-.boton-etapa.activa {
-  background: var(--azul-traxion);
+.boton-etapa.pendiente:hover,
+.boton-etapa.pendiente:focus-visible {
+  background: #dbe0e7;
+  color: #374151;
+}
+
+.boton-etapa.completada {
+  background: var(--turquesa);
+  border-color: var(--turquesa-oscuro);
   color: #ffffff;
+}
+
+.boton-etapa.completada:hover,
+.boton-etapa.completada:focus-visible {
+  background: var(--turquesa-oscuro);
+}
+
+.boton-etapa.activa.pendiente {
+  background: var(--azul-traxion);
   border-color: var(--azul-traxion);
+  color: #ffffff;
 }
 
-.boton-etapa .etapa-codigo {
-  display: block;
-  font-size: 0.7rem;
+.boton-etapa.activa.completada {
+  box-shadow: 0 0 0 3px rgba(11, 31, 58, 0.35);
+}
+
+.boton-etapa:focus-visible {
+  outline: 2px solid var(--azul-acento);
+  outline-offset: 2px;
+}
+
+.etapa-titulo {
+  font-size: 0.88rem;
   font-weight: 700;
-  opacity: 0.78;
 }
 
-.boton-etapa .etapa-titulo {
-  display: block;
-  font-size: 0.84rem;
-  font-weight: 700;
+.etapa-detalle {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  margin-left: 0;
+  transition:
+    grid-template-columns 0.25s ease,
+    opacity 0.2s ease,
+    margin-left 0.25s ease;
 }
 
-.boton-etapa .etapa-subtitulo {
-  display: block;
-  font-size: 0.7rem;
-  opacity: 0.8;
+.etapa-subtitulo {
+  overflow: hidden;
+  font-size: 0.74rem;
+  opacity: 0.9;
+}
+
+.boton-etapa:hover .etapa-detalle,
+.boton-etapa:focus-visible .etapa-detalle,
+.boton-etapa.activa .etapa-detalle,
+.boton-etapa.completada .etapa-detalle {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  margin-left: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton-etapa,
+  .etapa-detalle {
+    transition: none;
+  }
 }
 
 .barra-gates {

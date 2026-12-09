@@ -38,14 +38,14 @@ export const ROLES_RBAC = [
 ];
 
 export const ETAPAS_FLUJO = [
-  { id: 1, codigo: 'CU-01', titulo: 'Demanda y ARCO', subtitulo: 'Gate 1: PII Drop' },
+  { id: 1, codigo: 'CU-01', titulo: 'Demanda', subtitulo: 'Gate 1: PII Drop' },
   { id: 2, codigo: 'CU-02', titulo: 'Plantilla', subtitulo: 'Reglas duras y blandas' },
-  { id: 3, codigo: 'CU-03', titulo: 'Auditoria As-Is', subtitulo: 'Score 0-100 actual' },
-  { id: 4, codigo: 'CU-04', titulo: 'Copiloto IA', subtitulo: 'Gate 2: /parse-rules' },
-  { id: 5, codigo: 'CU-05', titulo: 'Motor VRP', subtitulo: 'Gate 3: OR-Tools + NOM-087' },
-  { id: 6, codigo: 'CU-06', titulo: 'Aprobacion HITL', subtitulo: 'Gate 4: Explicabilidad' },
-  { id: 7, codigo: 'CU-07', titulo: 'Impacto y ASG', subtitulo: 'Balanced Scorecard' },
-  { id: 8, codigo: 'CU-08', titulo: 'Exportacion TaaS', subtitulo: 'Gate 5: Ecosistema' },
+  { id: 3, codigo: 'CU-03', titulo: 'Auditoria', subtitulo: 'Score 0-100 actual' },
+  { id: 4, codigo: 'CU-04', titulo: 'Copiloto', subtitulo: 'Gate 2: /parse-rules' },
+  { id: 5, codigo: 'CU-05', titulo: 'Enrutamiento', subtitulo: 'Gate 3: OR-Tools + NOM-087' },
+  { id: 6, codigo: 'CU-06', titulo: 'Aprobación', subtitulo: 'Gate 4: Explicabilidad' },
+  { id: 7, codigo: 'CU-07', titulo: 'Impacto', subtitulo: 'Balanced Scorecard' },
+  { id: 8, codigo: 'CU-08', titulo: 'Exportación', subtitulo: 'Gate 5: Ecosistema' },
 ];
 
 export const MOTIVOS_RECHAZO = [
