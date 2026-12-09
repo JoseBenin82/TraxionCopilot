@@ -534,3 +534,63 @@ body {
 .chip:hover {
   background: #dbeafe;
 }
+
+/* Tabs del dashboard */
+.tab-template {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-indice {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  background: var(--fondo-tarjeta);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.tab-boton {
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--texto-secundario);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tab-boton:hover {
+  color: var(--azul-acento);
+}
+
+.tab-boton.activa {
+  color: var(--azul-traxion);
+  border-bottom-color: var(--azul-acento);
+}
+
+.tab-boton:focus-visible {
+  outline: 2px solid var(--azul-acento);
+  outline-offset: -2px;
+}
+
+.tab-viewport {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-viewport:focus {
+  outline: none;
+}
+
+.franja-mensajes:not(:empty) {
+  padding: 12px 24px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

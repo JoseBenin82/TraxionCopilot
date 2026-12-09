@@ -6,10 +6,8 @@ export default function EncabezadoOperativo({
   saludSistema,
   rolSeleccionado,
   estaCargando,
-  mostrandoGobernanza,
   alCambiarRol,
   alCargarDemoPuebla,
-  alAlternarGobernanza,
 }) {
   const esSaludable = saludSistema?.status === 'healthy';
   const etiquetaSalud = saludSistema
@@ -54,15 +52,6 @@ export default function EncabezadoOperativo({
           disabled={estaCargando || !sesion}
         >
           Cargar Demo Puebla (300 pax)
-        </button>
-
-        <button
-          type="button"
-          className="boton boton-secundario"
-          onClick={alAlternarGobernanza}
-          disabled={estaCargando || !sesion}
-        >
-          {mostrandoGobernanza ? 'Volver al Flujo' : 'Gobernanza y KPIs TRL 5'}
         </button>
       </div>
     </header>
