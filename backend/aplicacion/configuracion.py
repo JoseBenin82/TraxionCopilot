@@ -5,7 +5,8 @@ from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ESQUEMAS_URL_PERMITIDOS = ("http", "https")
-ESQUEMAS_BD_PERMITIDOS = ("postgresql", "postgresql+psycopg", "postgresql+psycopg2")
+ESQUEMAS_BD_PERMITIDOS = ("postgres", "postgresql", "postgresql+psycopg", "postgresql+psycopg2")
+ESQUEMAS_BD_SIN_DRIVER = ("postgres", "postgresql")
 
 
 def validar_url_http_segura(valor: str, nombre_campo: str) -> str:
@@ -126,6 +127,9 @@ class ConfiguracionAplicacion(BaseSettings):
         analizada = urlparse(valor)
         if analizada.scheme not in ESQUEMAS_BD_PERMITIDOS:
             raise ValueError("URL_BASE_DATOS debe apuntar a PostgreSQL/PostGIS.")
+        if analizada.scheme in ESQUEMAS_BD_SIN_DRIVER:
+            # Los proveedores gestionados entregan postgres:// o postgresql://; se fuerza psycopg 3.
+            return valor.replace(f"{analizada.scheme}://", "postgresql+psycopg://", 1)
         return valor
 
     @field_validator("url_base_openai")
