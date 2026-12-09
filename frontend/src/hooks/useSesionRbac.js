@@ -2,6 +2,24 @@ import { useCallback, useEffect, useState } from 'react';
 import { ROLES_RBAC } from '../constantes/catalogos.js';
 import { consultarSaludServicio, solicitarTokenRbac } from '../servicios/servicioTraxCopilot.js';
 
+const fueCancelada = (senal) => Boolean(senal?.aborted);
+
+async function obtenerSesionYSalud(perfil, senal) {
+  const [respuestaToken, respuestaSalud] = await Promise.all([
+    solicitarTokenRbac(perfil.usuarioId, perfil.rol, perfil.etiqueta, senal),
+    consultarSaludServicio(senal),
+  ]);
+  return {
+    sesion: {
+      token: respuestaToken.access_token,
+      usuarioId: respuestaToken.actor_id,
+      rol: respuestaToken.role,
+      nombreMostrar: respuestaToken.display_name,
+    },
+    salud: respuestaSalud,
+  };
+}
+
 export function useSesionRbac() {
   const [sesion, setSesion] = useState(null);
   const [saludSistema, setSaludSistema] = useState(null);
@@ -14,24 +32,19 @@ export function useSesionRbac() {
     setEstaAutenticando(true);
     setErrorSesion('');
     try {
-      const [respuestaToken, respuestaSalud] = await Promise.all([
-        solicitarTokenRbac(perfil.usuarioId, perfil.rol, perfil.etiqueta, senal),
-        consultarSaludServicio(senal),
-      ]);
-      setSesion({
-        token: respuestaToken.access_token,
-        usuarioId: respuestaToken.actor_id,
-        rol: respuestaToken.role,
-        nombreMostrar: respuestaToken.display_name,
-      });
-      setSaludSistema(respuestaSalud);
+      const { sesion: nuevaSesion, salud } = await obtenerSesionYSalud(perfil, senal);
+      setSesion(nuevaSesion);
+      setSaludSistema(salud);
       setRolSeleccionado(perfil.rol);
     } catch (error) {
-      if (error?.name !== 'AbortError') {
+      // El cliente HTTP convierte AbortError en ErrorSolicitudApi; se ignora si la cancelo el efecto.
+      if (!fueCancelada(senal)) {
         setErrorSesion(error?.message || 'No fue posible iniciar sesion RBAC.');
       }
     } finally {
-      setEstaAutenticando(false);
+      if (!fueCancelada(senal)) {
+        setEstaAutenticando(false);
+      }
     }
   }, []);
 
