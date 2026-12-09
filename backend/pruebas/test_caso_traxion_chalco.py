@@ -4,49 +4,24 @@ Verifica que el flujo existente procesa el caso y deja aislados los 3 registros
 incompletos que el agente copiloto debera resolver con el planeador.
 """
 
-import importlib.util
-import io
 from pathlib import Path
-from types import ModuleType
 
 from fastapi.testclient import TestClient
 from pruebas.conftest import obtener_encabezados_rol
-
-CARPETA_DATOS = Path(__file__).resolve().parents[2] / "datos_demo"
-
-
-def _cargar_generador() -> ModuleType:
-    ruta = CARPETA_DATOS / "generar_caso_traxion_chalco.py"
-    especificacion = importlib.util.spec_from_file_location("generador_chalco", ruta)
-    modulo = importlib.util.module_from_spec(especificacion)
-    especificacion.loader.exec_module(modulo)
-    return modulo
+from pruebas.utilidades_caso_chalco import (
+    asignar_plantilla_industrial,
+    cargar_padron_chalco,
+    crear_escenario_chalco,
+)
 
 
 def test_caso_traxion_chalco_ingesta_y_optimizacion(
     cliente_api: TestClient, tmp_path: Path
 ) -> None:
-    generador = _cargar_generador()
-    ruta_csv = tmp_path / "padron_chalco.csv"
-    generador.generar_padron_csv(ruta_csv)
     enc_planeador = obtener_encabezados_rol(cliente_api, "PLANEADOR", "planeador.cdmx")
+    escenario_id = crear_escenario_chalco(cliente_api, enc_planeador)
 
-    resp_esc = cliente_api.post(
-        "/api/v1/scenarios",
-        json=generador.construir_escenario(),
-        headers=enc_planeador,
-    )
-    assert resp_esc.status_code == 201
-    escenario_id = resp_esc.json()["scenario_id"]
-
-    resp_dem = cliente_api.post(
-        f"/api/v1/scenarios/{escenario_id}/demand",
-        files={"file": ("padron_chalco.csv", io.BytesIO(ruta_csv.read_bytes()), "text/csv")},
-        data={"snap_to_road_node": "true"},
-        headers=enc_planeador,
-    )
-    assert resp_dem.status_code == 200
-    demanda = resp_dem.json()
+    demanda = cargar_padron_chalco(cliente_api, enc_planeador, escenario_id, tmp_path)
     assert demanda["total_rows_received"] == 52
     assert demanda["valid_passengers_ingested"] == 49
     assert demanda["invalid_rows_isolated"] == 3
@@ -60,12 +35,7 @@ def test_caso_traxion_chalco_ingesta_y_optimizacion(
     assert "Colaborador Demo" not in resp_err.text
     assert "DEMO900101" not in resp_err.text
 
-    resp_tpl = cliente_api.put(
-        f"/api/v1/scenarios/{escenario_id}/template",
-        json={"template_id": "TPL-IND-01"},
-        headers=enc_planeador,
-    )
-    assert resp_tpl.status_code == 200
+    asignar_plantilla_industrial(cliente_api, enc_planeador, escenario_id)
 
     resp_opt = cliente_api.post(
         "/api/v1/optimize-routes",
