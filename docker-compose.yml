@@ -1,0 +1,22 @@
+services:
+  postgres_postgis:
+    image: postgis/postgis:16-3.4
+    container_name: traxcopilot_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-traxcopilot}
+      POSTGRES_USER: ${POSTGRES_USER:-traxcopilot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-traxcopilot_local}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - datos_postgis:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-traxcopilot} -d ${POSTGRES_DB:-traxcopilot}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  datos_postgis:
