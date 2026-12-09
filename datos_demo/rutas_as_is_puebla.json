@@ -1,0 +1,304 @@
+{
+  "routes": [
+    {
+      "route_code": "RUTA-MANUAL-01",
+      "shift_id": "TURNO_1",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-SUR",
+      "planned_departure_time": "05:18",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Sanctorum Dispersion Norte",
+          "location": {
+            "lat": 19.1045,
+            "lon": -98.258
+          },
+          "assigned_passengers": 12,
+          "max_walking_distance_m": 1150
+        },
+        {
+          "sequence": 2,
+          "name": "Cuautlancingo Avenida",
+          "location": {
+            "lat": 19.091,
+            "lon": -98.2735
+          },
+          "assigned_passengers": 11,
+          "max_walking_distance_m": 920
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-02",
+      "shift_id": "TURNO_1",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-NORTE",
+      "planned_departure_time": "04:55",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Bosques San Sebastian",
+          "location": {
+            "lat": 19.077,
+            "lon": -98.151
+          },
+          "assigned_passengers": 13,
+          "max_walking_distance_m": 880
+        },
+        {
+          "sequence": 2,
+          "name": "La Margarita Sur",
+          "location": {
+            "lat": 19.012,
+            "lon": -98.1815
+          },
+          "assigned_passengers": 12,
+          "max_walking_distance_m": 1080
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-03",
+      "shift_id": "TURNO_1",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-SUR",
+      "planned_departure_time": "05:05",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Cholula Periferico",
+          "location": {
+            "lat": 19.063,
+            "lon": -98.301
+          },
+          "assigned_passengers": 10,
+          "max_walking_distance_m": 1240
+        },
+        {
+          "sequence": 2,
+          "name": "Angelopolis Poniente",
+          "location": {
+            "lat": 19.0315,
+            "lon": -98.2345
+          },
+          "assigned_passengers": 9,
+          "max_walking_distance_m": 1020
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-04-NOM087",
+      "shift_id": "TURNO_2",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-SUR",
+      "planned_departure_time": "13:10",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Cruce Ferreo Industrial",
+          "location": {
+            "lat": 19.08,
+            "lon": -98.2435
+          },
+          "assigned_passengers": 14,
+          "max_walking_distance_m": 780
+        },
+        {
+          "sequence": 2,
+          "name": "Amozoc Poniente",
+          "location": {
+            "lat": 19.048,
+            "lon": -98.118
+          },
+          "assigned_passengers": 13,
+          "max_walking_distance_m": 1120
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-05",
+      "shift_id": "TURNO_2",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-NORTE",
+      "planned_departure_time": "13:05",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Parque Finsa Acceso",
+          "location": {
+            "lat": 19.124,
+            "lon": -98.251
+          },
+          "assigned_passengers": 14,
+          "max_walking_distance_m": 690
+        },
+        {
+          "sequence": 2,
+          "name": "Cuautlancingo Sur",
+          "location": {
+            "lat": 19.091,
+            "lon": -98.2735
+          },
+          "assigned_passengers": 12,
+          "max_walking_distance_m": 960
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-06",
+      "shift_id": "TURNO_3",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-SUR",
+      "planned_departure_time": "21:15",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Tramo Norte Sin Alumbrado",
+          "location": {
+            "lat": 19.112,
+            "lon": -98.222
+          },
+          "assigned_passengers": 15,
+          "max_walking_distance_m": 1050
+        },
+        {
+          "sequence": 2,
+          "name": "La Margarita Sur",
+          "location": {
+            "lat": 19.012,
+            "lon": -98.1815
+          },
+          "assigned_passengers": 11,
+          "max_walking_distance_m": 990
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-07",
+      "shift_id": "TURNO_3",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-SUR",
+      "planned_departure_time": "21:05",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Cholula Periferico",
+          "location": {
+            "lat": 19.063,
+            "lon": -98.301
+          },
+          "assigned_passengers": 12,
+          "max_walking_distance_m": 850
+        },
+        {
+          "sequence": 2,
+          "name": "Bosques San Sebastian",
+          "location": {
+            "lat": 19.077,
+            "lon": -98.151
+          },
+          "assigned_passengers": 12,
+          "max_walking_distance_m": 910
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-08",
+      "shift_id": "TURNO_2",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-SUR",
+      "planned_departure_time": "13:00",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Sanctorum Norte",
+          "location": {
+            "lat": 19.1045,
+            "lon": -98.258
+          },
+          "assigned_passengers": 14,
+          "max_walking_distance_m": 810
+        },
+        {
+          "sequence": 2,
+          "name": "Angelopolis Poniente",
+          "location": {
+            "lat": 19.0315,
+            "lon": -98.2345
+          },
+          "assigned_passengers": 10,
+          "max_walking_distance_m": 890
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-09",
+      "shift_id": "TURNO_3",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-NORTE",
+      "planned_departure_time": "21:05",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Amozoc Poniente",
+          "location": {
+            "lat": 19.048,
+            "lon": -98.118
+          },
+          "assigned_passengers": 13,
+          "max_walking_distance_m": 970
+        },
+        {
+          "sequence": 2,
+          "name": "Parque Industrial Finsa",
+          "location": {
+            "lat": 19.124,
+            "lon": -98.251
+          },
+          "assigned_passengers": 11,
+          "max_walking_distance_m": 840
+        }
+      ]
+    },
+    {
+      "route_code": "RUTA-MANUAL-10",
+      "shift_id": "TURNO_1",
+      "vehicle_type": "AUTOBUS_45",
+      "vehicle_capacity": 45,
+      "depot_id": "PATIO-PUE-SUR",
+      "planned_departure_time": "05:00",
+      "stops": [
+        {
+          "sequence": 1,
+          "name": "Amozoc Poniente",
+          "location": {
+            "lat": 19.048,
+            "lon": -98.118
+          },
+          "assigned_passengers": 15,
+          "max_walking_distance_m": 950
+        },
+        {
+          "sequence": 2,
+          "name": "Parque Industrial Finsa",
+          "location": {
+            "lat": 19.124,
+            "lon": -98.251
+          },
+          "assigned_passengers": 13,
+          "max_walking_distance_m": 870
+        }
+      ]
+    }
+  ]
+}

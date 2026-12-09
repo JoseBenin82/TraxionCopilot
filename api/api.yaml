@@ -1,0 +1,2387 @@
+openapi: 3.0.3
+info:
+  title: TraxCopilot API — Estandarizador Inteligente de Rutas (LIPU by TRAXION)
+  version: 1.0.0-mvp-trl5
+  description: |
+    API REST bajo el modelo horizontal Tecnología como Servicio (TaaS) para TraxCopilot (MVP TRL 5), el Estandarizador Inteligente de Rutas de Movilidad de Personas (LIPU by TRAXION).
+
+    Principios de arquitectura y gobernanza:
+    - Desacoplamiento Determinista vs. IA Generativa (0% alucinación matemática): Todo cálculo de distancias, tiempos con tráfico (OSRM / Google Routes), clustering de paradas (<= 600 m), optimización CVRPTW (Google OR-Tools), validación bloqueante NOM-087-SCT-2-2017 / LFT / ISO 39001 y métricas financieras/ASG es 100% determinista. El LLM opera únicamente en /parse-rules (Structured Outputs validados con Pydantic) y /explain-route bajo política de cero retención y cero reentrenamiento.
+    - Privacidad por Diseño (ARCO / ISO 27001): Ningún dato personal identificable (PII) se persiste ni se envía a APIs externas. Los pasajeros se tokenizan (token_pasajero) y proyectan al nodo vial más cercano.
+    - Supervisión Humana (Human-in-the-Loop): Ningún escenario se exporta o publica al ecosistema operativo (ETA App, Schools App, Bustracker, SIGI) sin aprobación explícita y 0 alertas NOM-087.
+  contact:
+    name: Equipo TraxCopilot — LIPU by TRAXION (TaaS)
+    email: traxcopilot-taas@traxion.global
+  license:
+    name: Propiedad Corporativa — Grupo TRAXION (MVP TRL 5)
+servers:
+  - url: https://api.traxcopilot.traxion.global/api/v1
+    description: Entorno Relevante TaaS (TRL 5 / Producción Piloto)
+  - url: http://localhost:8000/api/v1
+    description: Entorno Local de Desarrollo (FastAPI)
+security:
+  - BearerAuth: []
+tags:
+  - name: Sistema
+    description: Estado del servicio y conectividad con motor cartográfico, solver y LLM.
+  - name: Escenarios y Demanda (CU-01)
+    description: Gestión de escenarios, carga y anonimización ARCO del padrón de demanda (RF-01, RNF-04).
+  - name: Plantillas de Estándares (CU-02)
+    description: Catálogo versionado de reglas duras bloqueantes y reglas blandas parametrizables (RF-02).
+  - name: Auditoría As-Is (CU-03)
+    description: Diagnóstico de rutas manuales actuales y cálculo del Score de Estandarización 0-100 (RF-03, RNF-06).
+  - name: Copiloto IA (CU-04 y CU-06)
+    description: Traducción de reglas en lenguaje natural (/parse-rules) y explicación de rutas (/explain-route) sin PII (RF-07, RF-08, RNF-02).
+  - name: Optimización Determinista y NOM-087 (CU-05 y CU-09)
+    description: Motor CVRPTW (OR-Tools), validador bloqueante NOM-087/LFT y modo social Movilidad con Causa (RF-04, RF-05, RF-06, RF-11).
+  - name: Aprobación Human-in-the-Loop (CU-06)
+    description: Flujo de aprobación, ajuste manual en mapa y rechazo con catálogo estructurado de motivos (RF-08).
+  - name: Impacto Financiero y ASG (CU-07)
+    description: Tablero Balanced Scorecard (Antes vs. Después), ahorros MXN/diésel, emisiones GHG Protocol y detección EV (RF-09).
+  - name: Exportación TaaS (CU-08)
+    description: Descarga y publicación de manifiestos CSV/JSON, geocercas GeoJSON y asignación de flota para ETA App, Schools App y Bustracker (RF-10, RNF-05).
+  - name: Gobernanza y KPIs TRL 5
+    description: Bitácora auditable de decisiones IA/humano y métricas agregadas de validación TRL 5.
+paths:
+  /health:
+    get:
+      tags:
+        - Sistema
+      summary: Verificar salud del servicio y dependencias
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: Servicio operativo con estado de componentes desacoplados.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /scenarios:
+    get:
+      tags:
+        - Escenarios y Demanda (CU-01)
+      summary: Listar escenarios de planeación
+      operationId: listScenarios
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/ScenarioStatus"
+        - name: region
+          in: query
+          description: Región operativa TRAXION (ej. Puebla, Toluca, Bajío, Monterrey, CDMX).
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        "200":
+          description: Lista paginada de escenarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Scenario"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+    post:
+      tags:
+        - Escenarios y Demanda (CU-01)
+      summary: Crear un nuevo escenario de planeación
+      description: Crea un escenario con sede destino (planta/escuela/comunidad), turnos, patios base y flota disponible (vans 15-20 pax y autobuses 40-45 pax).
+      operationId: createScenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScenarioCreateRequest"
+      responses:
+        "201":
+          description: Escenario creado en estado BORRADOR.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scenario"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  "/scenarios/{scenario_id}":
+    get:
+      tags:
+        - Escenarios y Demanda (CU-01)
+      summary: Obtener detalle completo de un escenario
+      operationId: getScenario
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      responses:
+        "200":
+          description: Detalle del escenario.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scenario"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/scenarios/{scenario_id}/demand":
+    post:
+      tags:
+        - Escenarios y Demanda (CU-01)
+      summary: Cargar y anonimizar padrón de demanda (Gate 1 — Privacidad ARCO)
+      description: |
+        Recibe archivo CSV/Excel con padrón de empleados, alumnos o beneficiarios.
+        1. Valida estructura y polígono geográfico.
+        2. Aplica PII Drop (ARCO / ISO 27001): descarta nombres, teléfonos, correos, CURP y cualquier columna personal.
+        3. Asigna token_pasajero interno y proyecta coordenadas al nodo vial más cercano.
+        4. Aísla filas inválidas sin bloquear registros válidos (Excepciones E1/E2).
+      operationId: uploadDemand
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Archivo CSV o XLSX con columnas mínimas (id, lat, lon o dirección, turno, sede_destino).
+                snap_to_road_node:
+                  type: boolean
+                  default: true
+                  description: Proyectar domicilio al nodo vial más cercano para privacidad geoespacial.
+      responses:
+        "200":
+          description: Padrón procesado, anonimizado y persistido en PostGIS.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemandIngestionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/scenarios/{scenario_id}/demand/errors":
+    get:
+      tags:
+        - Escenarios y Demanda (CU-01)
+      summary: Descargar reporte de filas inválidas de demanda (Excepción E1)
+      operationId: downloadDemandErrors
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      responses:
+        "200":
+          description: Archivo CSV con detalle de filas rechazadas y motivo por fila.
+          content:
+            text/csv:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /templates:
+    get:
+      tags:
+        - Plantillas de Estándares (CU-02)
+      summary: Listar plantillas corporativas de estándares
+      description: Retorna las plantillas oficiales versionadas (Planta Industrial, Corporativo, Escolar, Movilidad con Causa).
+      operationId: listTemplates
+      parameters:
+        - name: profile_type
+          in: query
+          schema:
+            $ref: "#/components/schemas/TemplateProfileType"
+      responses:
+        "200":
+          description: Catálogo de plantillas estándar.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StandardTemplate"
+    post:
+      tags:
+        - Plantillas de Estándares (CU-02)
+      summary: Crear o versionar plantilla corporativa maestra (Admin TaaS)
+      operationId: createTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StandardTemplateCreate"
+      responses:
+        "201":
+          description: Plantilla creada y versionada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardTemplate"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  "/templates/{template_id}":
+    get:
+      tags:
+        - Plantillas de Estándares (CU-02)
+      summary: Obtener detalle de plantilla estándar (Reglas Duras y Blandas)
+      operationId: getTemplate
+      parameters:
+        - name: template_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Detalle de la plantilla.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StandardTemplate"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/scenarios/{scenario_id}/template":
+    put:
+      tags:
+        - Plantillas de Estándares (CU-02)
+      summary: Asignar plantilla de estándares al escenario y parametrizar reglas blandas
+      description: Vincula una plantilla oficial con control de versión al escenario. Si una regla blanda excede el margen corporativo (ej. ocupación de 55%), marca el parámetro en ámbar y exige autorización del Supervisor de Operaciones (Flujo Alterno A1). Las Reglas Duras (NOM-087, 0% sobrecupo, polígonos ISO 39001) están bloqueadas.
+      operationId: assignScenarioTemplate
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignTemplateRequest"
+      responses:
+        "200":
+          description: Plantilla asignada al escenario.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignTemplateResponse"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+  "/scenarios/{scenario_id}/template/exceptions/{exception_id}/approve":
+    post:
+      tags:
+        - Plantillas de Estándares (CU-02)
+      summary: Autorizar excepción controlada de regla blanda (Supervisor de Operaciones)
+      operationId: approveTemplateException
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - name: exception_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - approved
+                - justification
+              properties:
+                approved:
+                  type: boolean
+                justification:
+                  type: string
+                  example: Acuerdo contractual vigente con planta Puebla para turno nocturno de arranque.
+      responses:
+        "200":
+          description: Excepción resuelta y registrada en bitácora.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemplateException"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+  "/scenarios/{scenario_id}/audit-as-is":
+    post:
+      tags:
+        - Auditoría As-Is (CU-03)
+      summary: Auditar rutas operativas manuales actuales (As-Is)
+      description: Evalúa rutas diseñadas manualmente contra la plantilla activa usando distancias reales y matriz de tráfico (OSRM / Google Routes). Calcula el Score de Estandarización (0-100), resalta desviaciones (paradas > 600 m, ocupación < 65%, sobrecupo, OTIF o NOM-087) y establece la línea base.
+      operationId: auditAsIsRoutes
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AsIsAuditRequest"
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Archivo CSV/JSON con rutas actuales (paradas, secuencia, tipo de unidad y horarios).
+      responses:
+        "200":
+          description: Auditoría As-Is completada con score y hallazgos georreferenciados.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsIsAuditResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+    get:
+      tags:
+        - Auditoría As-Is (CU-03)
+      summary: Consultar resultado de la auditoría As-Is del escenario
+      operationId: getAsIsAudit
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      responses:
+        "200":
+          description: Resultado de auditoría As-Is.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AsIsAuditResult"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /parse-rules:
+    post:
+      tags:
+        - Copiloto IA (CU-04 y CU-06)
+      summary: Traducir regla operativa en lenguaje natural a JSON validado (Gate 2 — Integridad Normativa)
+      description: |
+        Recibe una instrucción en lenguaje natural del planeador.
+        1. Verifica ausencia de PII antes de llamar al LLM (política zero-retention).
+        2. Retorna Structured Output JSON + nivel de confianza.
+        3. Valida esquema (Pydantic / JSON Schema) y comprueba que no contradiga Reglas Duras (NOM-087, capacidad, ISO 39001).
+        4. Devuelve tarjeta para confirmación en un clic, pregunta de aclaración (E2) o bloqueo normativo con sugerencia válida (E1).
+      operationId: parseNaturalLanguageRules
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ParseRulesRequest"
+      responses:
+        "200":
+          description: Resultado de traducción y validación normativa de la regla.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParseRulesResponse"
+        "422":
+          description: PII detectada en el texto o error de esquema.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  "/scenarios/{scenario_id}/rules":
+    get:
+      tags:
+        - Copiloto IA (CU-04 y CU-06)
+      summary: Listar reglas personalizadas activas en el escenario
+      operationId: listScenarioRules
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      responses:
+        "200":
+          description: Reglas locales confirmadas y pendientes del escenario.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ParsedRule"
+  "/scenarios/{scenario_id}/rules/{rule_id}/confirm":
+    post:
+      tags:
+        - Copiloto IA (CU-04 y CU-06)
+      summary: Confirmar e incorporar regla traducida por el Copiloto IA al solver
+      operationId: confirmParsedRule
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - name: rule_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Regla confirmada e incorporada al escenario.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ParsedRule"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+  /optimize-routes:
+    post:
+      tags:
+        - Optimización Determinista y NOM-087 (CU-05 y CU-09)
+      summary: Ejecutar optimización determinista CVRPTW + Validador NOM-087 (Gate 3)
+      description: |
+        Ejecuta el motor matemático 100% determinista (SLA < 15 s para 300 pax; < 60 s para 1,000 pax):
+        - Fase 1 (Clustering): Agrupa pasajeros en paradas seguras <= 600 m fuera de polígonos restringidos.
+        - Fase 2 (CVRPTW — Google OR-Tools): Asigna van (15-20 pax) o autobús (40-45 pax) desde el patio más cercano, minimizando km totales/deadhead y cumpliendo ocupación >= 85% y ventana de llegada >= 15 min. En modo MOVILIDAD_CON_CAUSA (CU-09), maximiza beneficiarios atendidos dentro del presupuesto donado.
+        - Fase 3 (Validador NOM-087 / LFT): Bloquea infracciones de conducción continua o descansos.
+        - Fase 4 (Métricas y EV): Calcula Score 0-100, diésel (4.10 km/l), costo (MXN 16.7/km), carbono (gCO2e/pax-km) y etiqueta circuitos urbanos < 120 km/día con retorno a base como Candidata EV.
+      operationId: optimizeRoutes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptimizeRoutesRequest"
+      responses:
+        "200":
+          description: Solución factible, determinista y 100% cumplidora de NOM-087 generada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OptimizeRoutesResponse"
+        "409":
+          description: Infactibilidad matemática (E1) o infracción NOM-087 bloqueante en encadenamiento (E2).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InfeasibilityErrorResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/scenarios/{scenario_id}/routes":
+    get:
+      tags:
+        - Optimización Determinista y NOM-087 (CU-05 y CU-09)
+      summary: Listar rutas optimizadas del escenario
+      operationId: listScenarioRoutes
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - name: shift
+          in: query
+          description: Filtrar por turno.
+          schema:
+            type: string
+        - name: ev_candidate_only
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Lista de rutas del escenario.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoutePlan"
+  "/scenarios/{scenario_id}/routes/{route_id}":
+    get:
+      tags:
+        - Optimización Determinista y NOM-087 (CU-05 y CU-09)
+      summary: Obtener detalle completo de una ruta optimizada
+      operationId: getRouteDetail
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - $ref: "#/components/parameters/RouteIdParam"
+      responses:
+        "200":
+          description: Detalle de paradas, asignación, geometría, métricas y validación NOM-087.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutePlan"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/scenarios/{scenario_id}/routes/{route_id}/stops":
+    patch:
+      tags:
+        - Aprobación Human-in-the-Loop (CU-06)
+      summary: Ajustar manualmente paradas en el mapa y revalidar reglas en tiempo real (Flujo Alterno A2)
+      description: Permite mover o reordenar paradas en el mapa; re-ejecuta el validador determinista de radio de caminata, tiempos de tráfico, capacidad y NOM-087.
+      operationId: adjustRouteStopsManually
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - $ref: "#/components/parameters/RouteIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualStopAdjustmentRequest"
+      responses:
+        "200":
+          description: Ruta actualizada con recálculo determinista de métricas y advertencias.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManualStopAdjustmentResponse"
+        "409":
+          description: El ajuste manual infringe una Regla Dura bloqueante (NOM-087, sobrecupo o polígono ISO 39001).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /explain-route:
+    post:
+      tags:
+        - Copiloto IA (CU-04 y CU-06)
+      summary: Generar explicación en lenguaje natural de las rutas optimizadas (Sin PII)
+      description: Envía exclusivamente el resumen numérico estructurado de métricas y cambios (Antes vs. Después) al LLM (política zero-retention) para redactar justificaciones claras en español por ruta y resaltar alertas NOM-087.
+      operationId: explainRoute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExplainRouteRequest"
+      responses:
+        "200":
+          description: Explicaciones estructuradas en español por ruta y resumen ejecutivo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExplainRouteResponse"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/scenarios/{scenario_id}/routes/{route_id}/decision":
+    post:
+      tags:
+        - Aprobación Human-in-the-Loop (CU-06)
+      summary: Registrar decisión humana sobre una ruta (Aprobar / Ajustar / Rechazar + Motivo)
+      description: Implementa Human-in-the-Loop y mide la Tasa de Adopción (meta >= 70% vs. 32.9% FICO). Si decision es RECHAZADA, exige rejection_reason del catálogo estructurado (Flujo Alterno A1).
+      operationId: submitRouteDecision
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - $ref: "#/components/parameters/RouteIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteDecisionRequest"
+      responses:
+        "200":
+          description: Decisión registrada en bitácora de auditoría y estado actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteDecisionResponse"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+  "/scenarios/{scenario_id}/approve":
+    post:
+      tags:
+        - Aprobación Human-in-the-Loop (CU-06)
+      summary: Aprobar formalmente el escenario completo para liberación operativa (Gate 4)
+      description: Requiere todas las rutas activas aprobadas y 0 alertas bloqueantes NOM-087. Habilita la exportación TaaS.
+      operationId: approveScenario
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comments:
+                  type: string
+                  example: Escenario validado para arranque de semana en planta Puebla.
+      responses:
+        "200":
+          description: Escenario promovido a estado APROBADO.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scenario"
+        "409":
+          description: Existen rutas pendientes de decisión o alertas NOM-087 activas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  "/scenarios/{scenario_id}/impact-dashboard":
+    get:
+      tags:
+        - Impacto Financiero y ASG (CU-07)
+      summary: Obtener Tablero de Impacto Financiero, Operativo, Personas y ASG (Antes vs. Después)
+      description: "Consolida las 4 tarjetas del Balanced Scorecard corporativo de TRAXION comparando contra la línea base As-Is (o contra benchmark TRAXION 2025: MXN 16.7/km costo total, 4.10 km/l o 0.244 l/km diésel, 18.72 gCO2e/pasajero-km, 85% ocupación meta). Separa ahorro marginal de combustible vs. ahorro total por reducción de unidades."
+      operationId: getImpactDashboard
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      responses:
+        "200":
+          description: Métricas consolidadas de impacto financiero, operativo, personas, planeta (GHG Protocol) y social.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImpactDashboard"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  "/scenarios/{scenario_id}/impact-report":
+    get:
+      tags:
+        - Impacto Financiero y ASG (CU-07)
+      summary: Exportar reporte ejecutivo auditable para licitación comercial y ASG (ISO 14064 / GHG Protocol)
+      operationId: exportImpactReport
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - json
+              - csv
+            default: json
+      responses:
+        "200":
+          description: Reporte ejecutivo financiero y ambiental del escenario.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImpactDashboard"
+            text/csv:
+              schema:
+                type: string
+  "/scenarios/{scenario_id}/export/manifest":
+    get:
+      tags:
+        - Exportación TaaS (CU-08)
+      summary: Exportar Manifiesto de Paradas y Horarios (Gate 5 — Bloqueo si no está APROBADO)
+      operationId: exportManifest
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - json
+              - csv
+            default: json
+      responses:
+        "200":
+          description: Manifiesto estándar de paradas, horarios y pasajeros tokenizados.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteManifestExport"
+            text/csv:
+              schema:
+                type: string
+        "409":
+          $ref: "#/components/responses/ExportBlockedError"
+  "/scenarios/{scenario_id}/export/geojson":
+    get:
+      tags:
+        - Exportación TaaS (CU-08)
+      summary: Exportar Trazos de Ruta y Geocercas de Parada en formato GeoJSON (Gate 5)
+      operationId: exportGeoJSON
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      responses:
+        "200":
+          description: FeatureCollection GeoJSON (LineString de recorridos y Point/Polygon de geocercas de parada).
+          content:
+            application/geo+json:
+              schema:
+                $ref: "#/components/schemas/GeoJSONFeatureCollection"
+        "409":
+          $ref: "#/components/responses/ExportBlockedError"
+  "/scenarios/{scenario_id}/export/fleet-summary":
+    get:
+      tags:
+        - Exportación TaaS (CU-08)
+      summary: Exportar Resumen de Asignación de Flota por Patio (Gate 5)
+      operationId: exportFleetSummary
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - json
+              - csv
+            default: json
+      responses:
+        "200":
+          description: Asignación de unidades (vans/autobuses) por patio base y turno.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FleetSummaryExport"
+            text/csv:
+              schema:
+                type: string
+        "409":
+          $ref: "#/components/responses/ExportBlockedError"
+  "/scenarios/{scenario_id}/publish-taas":
+    post:
+      tags:
+        - Exportación TaaS (CU-08)
+      summary: Publicar escenario aprobado hacia el ecosistema operativo TRAXION (Gate 5)
+      description: Empaqueta y publica manifiestos y geocercas hacia ETA App, Schools App, Bustracker y SIGI. Bloqueado si el escenario no está APROBADO o tiene alertas NOM-087.
+      operationId: publishToTaasEcosystem
+      parameters:
+        - $ref: "#/components/parameters/ScenarioIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - target_systems
+              properties:
+                target_systems:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    enum:
+                      - ETA_APP
+                      - SCHOOLS_APP
+                      - BUSTRACKER
+                      - SIGI
+                  example:
+                    - ETA_APP
+                    - BUSTRACKER
+      responses:
+        "200":
+          description: Publicación TaaS confirmada con identificadores de despacho.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaasPublishResponse"
+        "409":
+          $ref: "#/components/responses/ExportBlockedError"
+  /audit-logs:
+    get:
+      tags:
+        - Gobernanza y KPIs TRL 5
+      summary: Consultar bitácora auditable de decisiones IA y Human-in-the-Loop
+      description: Evidencia 100% de trazabilidad (usuario, rol, acción, versión de plantilla/reglas, payload anonimizado hacia LLM, timestamp) conforme a ARCO, ISO 27001 y Política de IA Responsable.
+      operationId: listAuditLogs
+      parameters:
+        - name: scenario_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: event_type
+          in: query
+          schema:
+            type: string
+            enum:
+              - DEMAND_INGESTED
+              - TEMPLATE_ASSIGNED
+              - EXCEPTION_APPROVED
+              - RULE_PARSED_AI
+              - ROUTES_OPTIMIZED
+              - ROUTE_EXPLAINED_AI
+              - ROUTE_DECISION_HUMAN
+              - SCENARIO_APPROVED
+              - TAAS_PUBLISHED
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+            maximum: 200
+      responses:
+        "200":
+          description: Registros de auditoría.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLogEntry"
+  /kpis/service:
+    get:
+      tags:
+        - Gobernanza y KPIs TRL 5
+      summary: Consultar KPIs agregados del servicio (Validación TRL 5)
+      description: Reporta métricas consolidadas de adopción (meta >= 70% vs. 32.9% FICO), precisión del copiloto IA (>= 95%), tasa de alucinación matemática (0%), cumplimiento NOM-087 (100%) y latencia de cómputo (< 15 s para 300 pax).
+      operationId: getServiceKPIs
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tablero técnico y operativo de KPIs TRL 5.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceKPIsTRL5"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: "Token JWT con control de acceso basado en roles (RBAC): PLANEADOR, SUPERVISOR, COMERCIAL_CSO, ADMIN_TAAS, FUNDACION_TRAXION, SISTEMA_EXTERNO."
+  parameters:
+    ScenarioIdParam:
+      name: scenario_id
+      in: path
+      required: true
+      description: Identificador único del escenario.
+      schema:
+        type: string
+        format: uuid
+    RouteIdParam:
+      name: route_id
+      in: path
+      required: true
+      description: Identificador único de la ruta dentro del escenario.
+      schema:
+        type: string
+  responses:
+    BadRequestError:
+      description: Solicitud inválida o parámetros incompletos.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnauthorizedError:
+      description: Token JWT ausente o inválido.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenError:
+      description: El rol RBAC del usuario no cuenta con permisos para esta operación.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFoundError:
+      description: Recurso no encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ConflictError:
+      description: Conflicto con reglas de negocio, estado del escenario o Regla Dura normativa.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ExportBlockedError:
+      description: Gate 5 — Exportación bloqueada porque el escenario no está APROBADO o presenta alertas NOM-087 activas.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+  schemas:
+    GeoPoint:
+      type: object
+      required:
+        - lat
+        - lon
+      properties:
+        lat:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+          example: 19.0414
+        lon:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+          example: -98.2063
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - version
+        - components
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+            - healthy
+            - degraded
+            - unhealthy
+        version:
+          type: string
+          example: 1.0.0-mvp-trl5
+        timestamp:
+          type: string
+          format: date-time
+        components:
+          type: object
+          properties:
+            database_postgis:
+              type: string
+              enum:
+                - up
+                - down
+            cartography_engine:
+              type: string
+              description: OSRM / Google Routes API
+              enum:
+                - up
+                - down
+            solver_ortools:
+              type: string
+              enum:
+                - up
+                - down
+            llm_copilot_zero_retention:
+              type: string
+              enum:
+                - up
+                - down
+    ScenarioStatus:
+      type: string
+      enum:
+        - BORRADOR
+        - DEMANDA_CARGADA
+        - AUDITADO_AS_IS
+        - OPTIMIZADO
+        - EN_REVISION
+        - APROBADO
+        - PUBLICADO_TAAS
+    TemplateProfileType:
+      type: string
+      enum:
+        - PLANTA_INDUSTRIAL
+        - CORPORATIVO
+        - ESCOLAR
+        - MOVILIDAD_CON_CAUSA
+    VehicleType:
+      type: string
+      enum:
+        - VAN_15
+        - VAN_20
+        - AUTOBUS_40
+        - AUTOBUS_45
+        - AUTOBUS_EV_40
+    Depot:
+      type: object
+      required:
+        - depot_id
+        - name
+        - location
+        - available_fleet
+      properties:
+        depot_id:
+          type: string
+          example: PATIO-PUE-NORTE
+        name:
+          type: string
+          example: Patio Base Puebla Norte
+        location:
+          $ref: "#/components/schemas/GeoPoint"
+        available_fleet:
+          type: array
+          items:
+            type: object
+            required:
+              - vehicle_type
+              - capacity
+              - count
+            properties:
+              vehicle_type:
+                $ref: "#/components/schemas/VehicleType"
+              capacity:
+                type: integer
+                example: 45
+              count:
+                type: integer
+                minimum: 1
+                example: 8
+              is_electric:
+                type: boolean
+                default: false
+    ShiftDefinition:
+      type: object
+      required:
+        - shift_id
+        - name
+        - arrival_time
+      properties:
+        shift_id:
+          type: string
+          example: TURNO_1
+        name:
+          type: string
+          example: Matutino 06:00 h
+        arrival_time:
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+          example: "06:00"
+    ScenarioCreateRequest:
+      type: object
+      required:
+        - name
+        - client_name
+        - region
+        - destination_name
+        - destination_location
+        - shifts
+        - depots
+      properties:
+        name:
+          type: string
+          example: Corredor Automotriz Puebla — 3 Turnos
+        client_name:
+          type: string
+          example: Planta Industrial Puebla Norte
+        region:
+          type: string
+          example: Puebla
+        destination_name:
+          type: string
+          example: Puerta Principal Planta Puebla
+        destination_location:
+          $ref: "#/components/schemas/GeoPoint"
+        shifts:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ShiftDefinition"
+        depots:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/Depot"
+    Scenario:
+      type: object
+      required:
+        - scenario_id
+        - name
+        - client_name
+        - region
+        - status
+        - created_at
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        client_name:
+          type: string
+        region:
+          type: string
+        status:
+          $ref: "#/components/schemas/ScenarioStatus"
+        template_id:
+          type: string
+          nullable: true
+        template_version:
+          type: string
+          nullable: true
+        total_passengers:
+          type: integer
+          default: 0
+        destination_name:
+          type: string
+        destination_location:
+          $ref: "#/components/schemas/GeoPoint"
+        shifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftDefinition"
+        depots:
+          type: array
+          items:
+            $ref: "#/components/schemas/Depot"
+        nom087_compliant:
+          type: boolean
+          default: true
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    DemandIngestionResponse:
+      type: object
+      required:
+        - scenario_id
+        - total_rows_received
+        - valid_passengers_ingested
+        - invalid_rows_isolated
+        - pii_columns_dropped
+        - privacy_compliance
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        total_rows_received:
+          type: integer
+          example: 300
+        valid_passengers_ingested:
+          type: integer
+          example: 296
+        invalid_rows_isolated:
+          type: integer
+          example: 4
+        error_report_url:
+          type: string
+          nullable: true
+          example: /api/v1/scenarios/550e8400-e29b-41d4-a716-446655440000/demand/errors
+        pii_columns_dropped:
+          type: array
+          items:
+            type: string
+          example:
+            - nombre_completo
+            - telefono
+            - curp
+        privacy_compliance:
+          type: object
+          properties:
+            arco_compliant:
+              type: boolean
+              example: true
+            tokenized_ids_assigned:
+              type: boolean
+              example: true
+            snapped_to_road_node:
+              type: boolean
+              example: true
+        demand_by_shift:
+          type: array
+          items:
+            type: object
+            properties:
+              shift_id:
+                type: string
+              passenger_count:
+                type: integer
+        heatmap_points:
+          type: array
+          description: Coordenadas anonimizadas proyectadas a nodo vial para renderizado de mapa de calor.
+          items:
+            type: object
+            properties:
+              token_pasajero:
+                type: string
+                example: PAX-9F3A12B8
+              shift_id:
+                type: string
+              node_location:
+                $ref: "#/components/schemas/GeoPoint"
+    HardRules:
+      type: object
+      description: Reglas Duras corporativas bloqueadas para edición libre (NOM-087, LFT, ISO 39001 y capacidad).
+      required:
+        - zero_overcapacity
+        - enforce_nom087_sct_2_2017
+        - enforce_lft_workday
+        - max_continuous_driving_minutes
+        - mandatory_rest_minutes
+      properties:
+        zero_overcapacity:
+          type: boolean
+          enum:
+            - true
+          default: true
+        enforce_nom087_sct_2_2017:
+          type: boolean
+          enum:
+            - true
+          default: true
+        enforce_lft_workday:
+          type: boolean
+          enum:
+            - true
+          default: true
+        max_continuous_driving_minutes:
+          type: integer
+          default: 300
+          description: Conducción continua máxima según NOM-087-SCT-2-2017 (5 horas).
+        mandatory_rest_minutes:
+          type: integer
+          default: 30
+          description: Descanso obligatorio mínimo tras bloque de conducción continua (NOM-087).
+        restricted_zone_ids:
+          type: array
+          description: Polígonos viales restringidos (ISO 39001 / SIGI).
+          items:
+            type: string
+    SoftRules:
+      type: object
+      description: Reglas Blandas parametrizables dentro de rangos corporativos autorizados.
+      required:
+        - max_walking_radius_meters
+        - max_onboard_minutes
+        - target_occupancy_pct
+        - min_occupancy_without_justification_pct
+        - arrival_buffer_minutes
+      properties:
+        max_walking_radius_meters:
+          type: integer
+          default: 600
+          minimum: 100
+          maximum: 1500
+        max_onboard_minutes:
+          type: integer
+          default: 60
+          minimum: 15
+          maximum: 120
+        target_occupancy_pct:
+          type: number
+          format: float
+          default: 85.0
+          minimum: 50.0
+          maximum: 100.0
+        min_occupancy_without_justification_pct:
+          type: number
+          format: float
+          default: 65.0
+        arrival_buffer_minutes:
+          type: integer
+          default: 15
+          minimum: 5
+          maximum: 60
+        ev_candidate_max_daily_km:
+          type: number
+          format: float
+          default: 120.0
+          description: Umbral máximo diario (km) con retorno a base para etiquetar ruta como Candidata EV.
+    StandardTemplateCreate:
+      type: object
+      required:
+        - name
+        - profile_type
+        - objective_mode
+        - hard_rules
+        - soft_rules
+      properties:
+        name:
+          type: string
+          example: Planta Industrial 3 Turnos — Estándar LIPU
+        profile_type:
+          $ref: "#/components/schemas/TemplateProfileType"
+        objective_mode:
+          type: string
+          enum:
+            - MINIMIZAR_COSTO_KM
+            - MAXIMIZAR_BENEFICIARIOS
+          default: MINIMIZAR_COSTO_KM
+        hard_rules:
+          $ref: "#/components/schemas/HardRules"
+        soft_rules:
+          $ref: "#/components/schemas/SoftRules"
+    StandardTemplate:
+      allOf:
+        - $ref: "#/components/schemas/StandardTemplateCreate"
+        - type: object
+          required:
+            - template_id
+            - version
+            - active
+          properties:
+            template_id:
+              type: string
+              example: TPL-IND-01
+            version:
+              type: string
+              example: "2026.1"
+            active:
+              type: boolean
+            updated_at:
+              type: string
+              format: date-time
+    AssignTemplateRequest:
+      type: object
+      required:
+        - template_id
+      properties:
+        template_id:
+          type: string
+          example: TPL-IND-01
+        soft_rule_overrides:
+          $ref: "#/components/schemas/SoftRules"
+        exception_justification:
+          type: string
+          nullable: true
+    TemplateException:
+      type: object
+      properties:
+        exception_id:
+          type: string
+        parameter_name:
+          type: string
+          example: target_occupancy_pct
+        corporate_threshold:
+          type: number
+          example: 65.0
+        requested_value:
+          type: number
+          example: 55.0
+        status:
+          type: string
+          enum:
+            - PENDIENTE_SUPERVISOR
+            - APROBADA
+            - RECHAZADA
+        alert_level:
+          type: string
+          enum:
+            - AMBAR
+        approved_by:
+          type: string
+          nullable: true
+    AssignTemplateResponse:
+      type: object
+      required:
+        - scenario_id
+        - template_id
+        - template_version
+        - status
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        template_id:
+          type: string
+        template_version:
+          type: string
+        status:
+          type: string
+          enum:
+            - APLICADA
+            - REQUIERE_AUTORIZACION_SUPERVISOR
+        exceptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateException"
+    AsIsAuditRequest:
+      type: object
+      required:
+        - routes
+      properties:
+        routes:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+              - route_code
+              - shift_id
+              - vehicle_type
+              - vehicle_capacity
+              - stops
+            properties:
+              route_code:
+                type: string
+                example: RUTA-MANUAL-03
+              shift_id:
+                type: string
+              vehicle_type:
+                $ref: "#/components/schemas/VehicleType"
+              vehicle_capacity:
+                type: integer
+              depot_id:
+                type: string
+                nullable: true
+              planned_departure_time:
+                type: string
+                example: "04:50"
+              stops:
+                type: array
+                items:
+                  type: object
+                  required:
+                    - sequence
+                    - location
+                    - assigned_passengers
+                  properties:
+                    sequence:
+                      type: integer
+                    name:
+                      type: string
+                    location:
+                      $ref: "#/components/schemas/GeoPoint"
+                    assigned_passengers:
+                      type: integer
+                    max_walking_distance_m:
+                      type: number
+                      nullable: true
+    AuditFinding:
+      type: object
+      required:
+        - route_code
+        - severity
+        - rule_violated
+        - message
+      properties:
+        route_code:
+          type: string
+        severity:
+          type: string
+          enum:
+            - CRITICA_BLOQUEANTE
+            - ALTA
+            - MEDIA
+        rule_violated:
+          type: string
+          enum:
+            - RADIO_CAMINATA_EXCEDIDO
+            - SUBUTILIZACION_OCUPACION
+            - SOBRECUPO
+            - TIEMPO_A_BORDO_EXCEDIDO
+            - RIESGO_VENTANA_OTIF
+            - INFRACCION_NOM087
+            - ZONA_RESTRINGIDA_ISO39001
+        message:
+          type: string
+          example: Ruta 3 tiene 42% de ocupación y 4 paradas a más de 1 km de caminata.
+        location:
+          $ref: "#/components/schemas/GeoPoint"
+    AsIsAuditResult:
+      type: object
+      required:
+        - scenario_id
+        - standardization_score
+        - total_routes
+        - total_km
+        - deadhead_km
+        - avg_occupancy_pct
+        - nom087_compliance_pct
+        - findings
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        standardization_score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          example: 54.5
+        total_routes:
+          type: integer
+        total_km:
+          type: number
+          format: float
+        deadhead_km:
+          type: number
+          format: float
+        avg_occupancy_pct:
+          type: number
+          format: float
+        routes_below_65_pct:
+          type: integer
+        walking_radius_compliance_pct:
+          type: number
+          format: float
+        otif_punctuality_pct:
+          type: number
+          format: float
+        nom087_compliance_pct:
+          type: number
+          format: float
+        estimated_daily_cost_mxn:
+          type: number
+          format: float
+        estimated_diesel_liters:
+          type: number
+          format: float
+        carbon_intensity_gco2e_pax_km:
+          type: number
+          format: float
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditFinding"
+    ParseRulesRequest:
+      type: object
+      required:
+        - scenario_id
+        - natural_language_instruction
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        natural_language_instruction:
+          type: string
+          minLength: 5
+          maxLength: 1000
+          example: En turno nocturno no poner paradas en el tramo norte por falta de alumbrado y llegar 20 minutos antes de entrada.
+    ParsedRule:
+      type: object
+      required:
+        - rule_id
+        - rule_type
+        - parameters
+        - confidence_score
+        - validation_status
+      properties:
+        rule_id:
+          type: string
+          example: RULE-AI-004
+        rule_type:
+          type: string
+          enum:
+            - AVOID_ZONE_BY_SHIFT
+            - ADJUST_ARRIVAL_BUFFER
+            - ADJUST_WALKING_RADIUS
+            - MAX_ONBOARD_TIME
+            - VEHICLE_RESTRICTION_CORRIDOR
+            - PRIORITY_STOP
+        target_shifts:
+          type: array
+          items:
+            type: string
+          example:
+            - NOCTURNO
+        parameters:
+          type: object
+          additionalProperties: true
+          example:
+            avoid_corridor: tramo_norte
+            reason: falta_de_alumbrado
+            arrival_buffer_minutes: 20
+        human_readable_summary:
+          type: string
+          example: Excluir paradas en tramo norte durante turno nocturno y fijar holgura de llegada de 20 min.
+        confidence_score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          example: 0.97
+        validation_status:
+          type: string
+          enum:
+            - VALIDA_PENDIENTE_CONFIRMACION
+            - CONFIRMADA
+            - AMBIGUA_REQUIERE_ACLARACION
+            - BLOQUEADA_CONFLICTO_REGLA_DURA
+        confirmed_by_human:
+          type: boolean
+          default: false
+    ParseRulesResponse:
+      type: object
+      required:
+        - scenario_id
+        - status
+        - pii_screened_clean
+        - zero_retention_policy_applied
+        - proposed_rules
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - VALIDA
+            - AMBIGUA_REQUIERE_ACLARACION
+            - CONFLICTO_REGLA_DURA
+        pii_screened_clean:
+          type: boolean
+          example: true
+        zero_retention_policy_applied:
+          type: boolean
+          example: true
+        proposed_rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ParsedRule"
+        clarification_question:
+          type: string
+          nullable: true
+          description: Pregunta puntual del copiloto cuando faltan parámetros o hay ambigüedad (Excepción E2).
+        conflict_detail:
+          type: object
+          nullable: true
+          description: Detalle de conflicto con Regla Dura y alternativa válida sugerida (Excepción E1).
+          properties:
+            hard_rule_violated:
+              type: string
+              example: NOM-087-SCT-2-2017
+            explanation:
+              type: string
+            suggested_valid_adjustment:
+              type: string
+    OptimizeRoutesRequest:
+      type: object
+      required:
+        - scenario_id
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        cartography_provider:
+          type: string
+          enum:
+            - OSRM
+            - GOOGLE_ROUTES
+          default: OSRM
+        use_historical_traffic:
+          type: boolean
+          default: true
+        social_cause_budget:
+          type: object
+          nullable: true
+          description: Parámetros opcionales exclusivos para CU-09 (Modo Movilidad con Causa).
+          properties:
+            max_donated_units:
+              type: integer
+              minimum: 1
+            max_donated_km:
+              type: number
+              format: float
+              minimum: 1
+    RouteStop:
+      type: object
+      required:
+        - stop_id
+        - sequence
+        - location
+        - scheduled_arrival_time
+        - boarding_passengers_count
+      properties:
+        stop_id:
+          type: string
+        sequence:
+          type: integer
+        name:
+          type: string
+        location:
+          $ref: "#/components/schemas/GeoPoint"
+        geofence_radius_meters:
+          type: number
+          default: 50.0
+        scheduled_arrival_time:
+          type: string
+          example: "05:12"
+        boarding_passengers_count:
+          type: integer
+        passenger_tokens:
+          type: array
+          description: Lista de tokens anonimizados asignados a esta parada (cero PII).
+          items:
+            type: string
+        max_passenger_walking_m:
+          type: number
+          format: float
+        avg_passenger_walking_m:
+          type: number
+          format: float
+    RoutePlan:
+      type: object
+      required:
+        - route_id
+        - scenario_id
+        - shift_id
+        - depot_id
+        - vehicle_type
+        - vehicle_capacity
+        - assigned_passengers
+        - occupancy_pct
+        - total_km
+        - deadhead_km
+        - estimated_duration_minutes
+        - standardization_score
+        - nom087_validation
+        - ev_candidate
+        - approval_status
+        - stops
+      properties:
+        route_id:
+          type: string
+          example: RUTA-OPT-01
+        scenario_id:
+          type: string
+          format: uuid
+        shift_id:
+          type: string
+        depot_id:
+          type: string
+        vehicle_type:
+          $ref: "#/components/schemas/VehicleType"
+        vehicle_capacity:
+          type: integer
+        assigned_passengers:
+          type: integer
+        occupancy_pct:
+          type: number
+          format: float
+          example: 88.9
+        total_km:
+          type: number
+          format: float
+        deadhead_km:
+          type: number
+          format: float
+        estimated_duration_minutes:
+          type: integer
+        max_passenger_onboard_minutes:
+          type: integer
+        eta_destination_time:
+          type: string
+          example: "05:43"
+        arrival_buffer_achieved_minutes:
+          type: integer
+          example: 17
+        standardization_score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+          example: 94.5
+        nom087_validation:
+          type: object
+          required:
+            - compliant
+            - continuous_driving_minutes
+            - required_rest_scheduled
+          properties:
+            compliant:
+              type: boolean
+              example: true
+            continuous_driving_minutes:
+              type: integer
+            required_rest_scheduled:
+              type: boolean
+            operator_relay_required:
+              type: boolean
+              default: false
+        ev_candidate:
+          type: boolean
+          description: True si es circuito urbano < 120 km/día con retorno a base.
+        ev_candidate_reason:
+          type: string
+          nullable: true
+          example: Circuito urbano de 86.4 km/día con retorno a Patio Puebla Norte (< 120 km/día).
+        carbon_intensity_gco2e_pax_km:
+          type: number
+          format: float
+        estimated_diesel_liters:
+          type: number
+          format: float
+        approval_status:
+          type: string
+          enum:
+            - PENDIENTE
+            - APROBADA
+            - AJUSTADA
+            - RECHAZADA
+        rejection_reason:
+          $ref: "#/components/schemas/RejectionReason"
+        geometry_polyline:
+          type: string
+          description: Polilínea codificada proveniente del motor cartográfico real.
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/RouteStop"
+    OptimizeRoutesResponse:
+      type: object
+      required:
+        - scenario_id
+        - objective_mode
+        - compute_time_seconds
+        - deterministic_source
+        - nom087_compliance_pct
+        - routes
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        objective_mode:
+          type: string
+          enum:
+            - MINIMIZAR_COSTO_KM
+            - MAXIMIZAR_BENEFICIARIOS
+        compute_time_seconds:
+          type: number
+          format: float
+          description: Tiempo real de cómputo (SLA < 15 s para 300 pax; < 60 s para 1,000 pax).
+          example: 6.42
+        deterministic_source:
+          type: string
+          example: OR-Tools CVRPTW + OSRM (0% cálculo LLM)
+        nom087_compliance_pct:
+          type: number
+          format: float
+          example: 100.0
+        avg_standardization_score:
+          type: number
+          format: float
+          example: 93.8
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoutePlan"
+    InfeasibilityErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - root_cause_constraint
+        - suggested_actions
+      properties:
+        code:
+          type: string
+          enum:
+            - SOLVER_INFEASIBLE
+            - NOM087_BLOCKING_VIOLATION
+        message:
+          type: string
+        root_cause_constraint:
+          type: string
+          example: Flota insuficiente en Patio Norte para ventana de llegada de 15 min en Turno 1.
+        suggested_actions:
+          type: array
+          items:
+            type: string
+          example:
+            - Relajar radio máximo de caminata de 600 m a 700 m.
+            - Asignar 1 van adicional (20 pax) desde Patio Sur o programar relevo de operador NOM-087.
+    ManualStopAdjustmentRequest:
+      type: object
+      required:
+        - stops
+      properties:
+        stops:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+              - stop_id
+              - sequence
+              - location
+            properties:
+              stop_id:
+                type: string
+              sequence:
+                type: integer
+              name:
+                type: string
+              location:
+                $ref: "#/components/schemas/GeoPoint"
+    ManualStopAdjustmentResponse:
+      type: object
+      required:
+        - route
+        - warnings
+      properties:
+        route:
+          $ref: "#/components/schemas/RoutePlan"
+        warnings:
+          type: array
+          description: Alertas de reglas blandas afectadas tras el movimiento manual en mapa.
+          items:
+            $ref: "#/components/schemas/AuditFinding"
+    ExplainRouteRequest:
+      type: object
+      required:
+        - scenario_id
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        route_ids:
+          type: array
+          description: Si se omite, genera explicación para todas las rutas del escenario.
+          items:
+            type: string
+        language:
+          type: string
+          default: es-MX
+    ExplainRouteResponse:
+      type: object
+      required:
+        - scenario_id
+        - pii_sent_to_llm
+        - executive_summary
+        - route_explanations
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        pii_sent_to_llm:
+          type: boolean
+          enum:
+            - false
+          default: false
+        executive_summary:
+          type: string
+          example: Se consolidaron 5 rutas manuales en 4 rutas estandarizadas, elevando la ocupación promedio de 64% a 88% y ahorrando 46 km/día sin infracciones NOM-087.
+        route_explanations:
+          type: array
+          items:
+            type: object
+            required:
+              - route_id
+              - explanation_es
+              - key_highlights
+              - nom087_status_note
+            properties:
+              route_id:
+                type: string
+              explanation_es:
+                type: string
+                example: Se fusionaron R2 y R5 con un autobús de 45 plazas desde Patio Norte; sube ocupación de 61% a 89%, ahorra 38 km/día y mantiene trayecto máximo en 44 min.
+              key_highlights:
+                type: array
+                items:
+                  type: string
+              nom087_status_note:
+                type: string
+                example: Validado 100% conforme a NOM-087-SCT-2-2017 (conducción continua de 52 min).
+    RejectionReason:
+      type: string
+      nullable: true
+      enum:
+        - OBRA_VIAL_TEMPORAL
+        - CALLE_ESTRECHA_AUTOBUS
+        - ACUERDO_COMERCIAL_ESPECIAL
+        - INSEGURIDAD_PARADA
+        - OTRO
+    RouteDecisionRequest:
+      type: object
+      required:
+        - decision
+      properties:
+        decision:
+          type: string
+          enum:
+            - APROBADA
+            - AJUSTADA
+            - RECHAZADA
+        rejection_reason:
+          $ref: "#/components/schemas/RejectionReason"
+        notes:
+          type: string
+          nullable: true
+          example: Acceso secundario bloqueado por obra municipal durante 2 semanas.
+    RouteDecisionResponse:
+      type: object
+      required:
+        - scenario_id
+        - route_id
+        - decision
+        - audit_log_id
+        - scenario_adoption_rate_pct
+        - decided_at
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        route_id:
+          type: string
+        decision:
+          type: string
+          enum:
+            - APROBADA
+            - AJUSTADA
+            - RECHAZADA
+        rejection_reason:
+          $ref: "#/components/schemas/RejectionReason"
+        audit_log_id:
+          type: string
+          format: uuid
+        scenario_adoption_rate_pct:
+          type: number
+          format: float
+          example: 80.0
+        decided_by:
+          type: string
+        decided_at:
+          type: string
+          format: date-time
+    ImpactDashboard:
+      type: object
+      required:
+        - scenario_id
+        - comparison_baseline_type
+        - operacion
+        - finanzas
+        - personas
+        - planeta_asg
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        comparison_baseline_type:
+          type: string
+          enum:
+            - AUDITORIA_AS_IS
+            - BENCHMARK_CORPORATIVO_TRAXION_2025
+        operacion:
+          type: object
+          properties:
+            standardization_score_before:
+              type: number
+              format: float
+            standardization_score_after:
+              type: number
+              format: float
+            units_required_before:
+              type: integer
+            units_required_after:
+              type: integer
+            avg_occupancy_pct_before:
+              type: number
+              format: float
+            avg_occupancy_pct_after:
+              type: number
+              format: float
+            routes_below_65_pct_after:
+              type: integer
+            otif_punctuality_pct:
+              type: number
+              format: float
+            adoption_rate_pct:
+              type: number
+              format: float
+        finanzas:
+          type: object
+          description: Separa ahorro marginal en ruta (diésel a 0.244 l/km + variable) del ahorro total (MXN 16.7/km cuando se reducen unidades activas).
+          properties:
+            total_km_avoided_daily:
+              type: number
+              format: float
+            deadhead_km_reduction_pct:
+              type: number
+              format: float
+            diesel_liters_saved_monthly:
+              type: number
+              format: float
+            marginal_fuel_savings_monthly_mxn:
+              type: number
+              format: float
+            units_reduced_count:
+              type: integer
+            total_cost_savings_monthly_mxn:
+              type: number
+              format: float
+              description: Incluye ahorro total (base MXN 16.7/km) únicamente cuando se reducen unidades activas.
+            direct_cost_reduction_pct:
+              type: number
+              format: float
+        personas:
+          type: object
+          properties:
+            nom087_lft_compliance_pct:
+              type: number
+              format: float
+              example: 100.0
+            walking_radius_compliance_pct:
+              type: number
+              format: float
+              example: 97.3
+            avg_onboard_minutes:
+              type: number
+              format: float
+            max_onboard_minutes:
+              type: integer
+        planeta_asg:
+          type: object
+          description: "Métricas alineadas a ISO 14064 y GHG Protocol (línea base TRAXION 2025: 18.72 gCO2e/pasajero-km)."
+          properties:
+            carbon_intensity_before_gco2e_pax_km:
+              type: number
+              format: float
+            carbon_intensity_after_gco2e_pax_km:
+              type: number
+              format: float
+            carbon_intensity_reduction_pct:
+              type: number
+              format: float
+            avoided_emissions_monthly_kgco2e:
+              type: number
+              format: float
+            avoided_emissions_annual_tco2e:
+              type: number
+              format: float
+            ev_candidate_routes_count:
+              type: integer
+            ev_candidate_detection_pct:
+              type: number
+              format: float
+            ev_candidate_route_ids:
+              type: array
+              items:
+                type: string
+        impacto_social:
+          type: object
+          nullable: true
+          description: Presente únicamente en escenarios con plantilla Movilidad con Causa (CU-09).
+          properties:
+            beneficiaries_served:
+              type: integer
+            donated_km_used:
+              type: number
+              format: float
+            beneficiaries_per_donated_km:
+              type: number
+              format: float
+    RouteManifestExport:
+      type: object
+      required:
+        - scenario_id
+        - approved_at
+        - template_version
+        - routes
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        approved_at:
+          type: string
+          format: date-time
+        template_version:
+          type: string
+        routes:
+          type: array
+          items:
+            type: object
+            properties:
+              route_id:
+                type: string
+              shift_id:
+                type: string
+              depot_id:
+                type: string
+              vehicle_type:
+                $ref: "#/components/schemas/VehicleType"
+              stops:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RouteStop"
+    GeoJSONFeatureCollection:
+      type: object
+      required:
+        - type
+        - features
+      properties:
+        type:
+          type: string
+          enum:
+            - FeatureCollection
+        features:
+          type: array
+          items:
+            type: object
+            required:
+              - type
+              - geometry
+              - properties
+            properties:
+              type:
+                type: string
+                enum:
+                  - Feature
+              geometry:
+                type: object
+                required:
+                  - type
+                  - coordinates
+                properties:
+                  type:
+                    type: string
+                    enum:
+                      - Point
+                      - LineString
+                      - Polygon
+                  coordinates:
+                    type: array
+                    items: {}
+              properties:
+                type: object
+                additionalProperties: true
+    FleetSummaryExport:
+      type: object
+      required:
+        - scenario_id
+        - total_units
+        - by_depot
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        total_units:
+          type: integer
+        by_depot:
+          type: array
+          items:
+            type: object
+            properties:
+              depot_id:
+                type: string
+              depot_name:
+                type: string
+              assigned_units:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    vehicle_type:
+                      $ref: "#/components/schemas/VehicleType"
+                    count:
+                      type: integer
+                    ev_candidate_units:
+                      type: integer
+    TaasPublishResponse:
+      type: object
+      required:
+        - scenario_id
+        - published_at
+        - dispatches
+      properties:
+        scenario_id:
+          type: string
+          format: uuid
+        published_at:
+          type: string
+          format: date-time
+        dispatches:
+          type: array
+          items:
+            type: object
+            properties:
+              target_system:
+                type: string
+                enum:
+                  - ETA_APP
+                  - SCHOOLS_APP
+                  - BUSTRACKER
+                  - SIGI
+              status:
+                type: string
+                enum:
+                  - PUBLICADO
+                  - ENCOLADO
+              external_reference_id:
+                type: string
+    AuditLogEntry:
+      type: object
+      required:
+        - audit_log_id
+        - timestamp
+        - actor_id
+        - actor_role
+        - event_type
+        - pii_free_verified
+      properties:
+        audit_log_id:
+          type: string
+          format: uuid
+        scenario_id:
+          type: string
+          format: uuid
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+        actor_id:
+          type: string
+        actor_role:
+          type: string
+        event_type:
+          type: string
+        template_version:
+          type: string
+          nullable: true
+        pii_free_verified:
+          type: boolean
+        payload_hash_sha256:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+    ServiceKPIsTRL5:
+      type: object
+      properties:
+        route_adoption_rate_pct:
+          type: number
+          format: float
+          description: Meta MVP >= 70% vs. línea base TRAXION 2025 (32.9% FICO).
+        deadhead_reduction_avg_pct:
+          type: number
+          format: float
+          description: Meta MVP -8% a -15%.
+        avg_occupancy_pct:
+          type: number
+          format: float
+          description: Meta MVP >= 85%.
+        nom087_compliance_pct:
+          type: number
+          format: float
+          description: Meta MVP 100% bloqueante.
+        avg_standardization_score:
+          type: number
+          format: float
+          description: Meta MVP >= 90/100.
+        ai_rule_translation_accuracy_pct:
+          type: number
+          format: float
+          description: Meta MVP >= 95%.
+        geospatial_math_hallucination_rate_pct:
+          type: number
+          format: float
+          description: Meta MVP 0%.
+        avg_replanning_compute_seconds_300pax:
+          type: number
+          format: float
+          description: Meta MVP < 15 s.
+        arco_audit_traceability_pct:
+          type: number
+          format: float
+          description: Meta MVP 100%.
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
