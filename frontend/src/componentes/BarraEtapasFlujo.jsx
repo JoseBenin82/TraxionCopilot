@@ -40,11 +40,13 @@ export default function BarraEtapasFlujo({
               type="button"
               className={`boton-etapa ${completada ? 'completada' : 'pendiente'} ${activa ? 'activa' : ''}`}
               aria-current={activa ? 'step' : undefined}
-              aria-label={`${etapa.titulo}, ${completada ? 'completada' : 'pendiente'}`}
+              aria-label={`Etapa ${etapa.id}: ${etapa.titulo}, ${completada ? 'completada' : 'pendiente'}`}
               title={`${etapa.codigo} · ${etapa.subtitulo}`}
               onClick={() => alSeleccionarEtapa(etapa.id)}
             >
-              <span className="etapa-titulo">{etapa.titulo}</span>
+              <span className="etapa-titulo">
+                {etapa.id}. {etapa.titulo}
+              </span>
               <span className="etapa-detalle" aria-hidden="true">
                 <span className="etapa-subtitulo">{etapa.subtitulo}</span>
               </span>
