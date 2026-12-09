@@ -29,3 +29,14 @@ def buscar_colonia(nombre: str | None) -> ColoniaConocida | None:
     if not nombre:
         return None
     return _COLONIAS_POR_NOMBRE_NORMALIZADO.get(normalizar_texto(nombre))
+
+
+def encontrar_colonia_en_texto(texto_normalizado: str) -> ColoniaConocida | None:
+    return next(
+        (
+            colonia
+            for nombre_norm, colonia in _COLONIAS_POR_NOMBRE_NORMALIZADO.items()
+            if nombre_norm in texto_normalizado
+        ),
+        None,
+    )

@@ -33,6 +33,20 @@ class TipoAccionAgente(StrEnum):
     EXCLUIR = "EXCLUDE"
 
 
+class IntencionPlaneador(StrEnum):
+    DAR_DIRECCION = "DAR_DIRECCION"
+    USAR_COLONIA = "USAR_COLONIA"
+    EXCLUIR_REGISTRO = "EXCLUIR_REGISTRO"
+    RESPONDER_DATO_SERVICIO = "RESPONDER_DATO_SERVICIO"
+    PREGUNTAR_ESTADO = "PREGUNTAR_ESTADO"
+    PREGUNTAR_POR_QUE = "PREGUNTAR_POR_QUE"
+    CONFIRMAR = "CONFIRMAR"
+    CANCELAR = "CANCELAR"
+    SALUDO = "SALUDO"
+    AYUDA = "AYUDA"
+    DESCONOCIDA = "DESCONOCIDA"
+
+
 class TipoRiesgo(StrEnum):
     UBICACION_APROXIMADA = "UBICACION_APROXIMADA"
 
@@ -77,7 +91,7 @@ class RespuestaChatAgente(ModeloContrato):
     opciones: list[TipoAccionAgente] = Field(default_factory=list, alias="options")
     banderas_riesgo: list[BanderaRiesgo] = Field(default_factory=list, alias="risk_flags")
     listo_para_optimizar: bool = Field(alias="ready_to_optimize")
-    intencion: str | None = Field(default=None, alias="intent")
+    intencion: IntencionPlaneador | None = Field(default=None, alias="intent")
     confianza: float | None = Field(default=None, ge=0.0, le=1.0, alias="confidence")
     llm_usado: bool = Field(default=False, alias="llm_used")
     pii_enviada_llm: bool = Field(default=False, alias="pii_sent_to_llm")
