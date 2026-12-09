@@ -7,7 +7,7 @@ import { useSesionRbac } from './hooks/useSesionRbac.js';
 import VistaGobernanzaTrl5 from './vistas/VistaGobernanzaTrl5.jsx';
 import VistaTraxCopilot from './vistas/VistaTraxCopilot.jsx';
 
-const TAB_ANALIZADOR = 'analizador-rutas';
+const TAB_TRAX_ROUTER = 'trax-router';
 const TAB_MONITOR = 'monitor';
 
 function MensajesOperativos({ errorSesion, errorOperativo, notificacion, alLimpiar }) {
@@ -42,12 +42,12 @@ export default function Aplicacion() {
   const { sesion, saludSistema, rolSeleccionado, estaAutenticando, errorSesion, cambiarRol } =
     useSesionRbac();
   const flujo = useFlujoTraxCopilot(sesion ? sesion.token : '');
-  const [tabStore] = useState(() => crearTabStore(TAB_ANALIZADOR));
+  const [tabStore] = useState(() => crearTabStore(TAB_TRAX_ROUTER));
 
   const tabs = [
     {
-      id: TAB_ANALIZADOR,
-      etiqueta: 'Analizador de rutas',
+      id: TAB_TRAX_ROUTER,
+      etiqueta: 'Trax Router',
       render: () => <VistaTraxCopilot flujo={flujo} rolSeleccionado={rolSeleccionado} />,
     },
     {
@@ -64,7 +64,7 @@ export default function Aplicacion() {
   };
 
   const manejarCargarDemo = () => {
-    tabStore.getState().seleccionar(TAB_ANALIZADOR);
+    tabStore.getState().seleccionar(TAB_TRAX_ROUTER);
     flujo.cargarDemoPueblaCompleta();
   };
 
