@@ -18,5 +18,41 @@ services:
       timeout: 5s
       retries: 10
 
+  backend:
+    build:
+      context: ./backend
+    container_name: traxcopilot_backend
+    restart: unless-stopped
+    depends_on:
+      postgres_postgis:
+        condition: service_healthy
+    environment:
+      ENTORNO_APLICACION: ${ENTORNO_APLICACION:-produccion}
+      URL_BASE_DATOS: postgresql+psycopg://${POSTGRES_USER:-traxcopilot}:${POSTGRES_PASSWORD:-traxcopilot_local}@postgres_postgis:5432/${POSTGRES_DB:-traxcopilot}
+      SECRETO_JWT: ${SECRETO_JWT:-desarrollo-local-secreto-jwt-minimo-32-caracteres}
+      HABILITAR_AUTH_DEMO: ${HABILITAR_AUTH_DEMO:-true}
+      ORIGENES_CORS: ${ORIGENES_CORS:-http://localhost:8080}
+      PROVEEDOR_LLM: ${PROVEEDOR_LLM:-hibrido}
+      CLAVE_API_OPENAI: ${CLAVE_API_OPENAI:-}
+      CLAVE_API_GEMINI: ${CLAVE_API_GEMINI:-}
+      CLAVE_API_GOOGLE_ROUTES: ${CLAVE_API_GOOGLE_ROUTES:-}
+      URL_MOTOR_OSRM: ${URL_MOTOR_OSRM:-https://router.project-osrm.org}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_URL_BASE_API: ${VITE_URL_BASE_API:-/api/v1}
+        VITE_HABILITAR_SELECTOR_ROL_DEMO: ${VITE_HABILITAR_SELECTOR_ROL_DEMO:-true}
+    container_name: traxcopilot_frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+
 volumes:
   datos_postgis:
