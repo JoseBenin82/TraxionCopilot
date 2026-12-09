@@ -11,11 +11,17 @@ const validarUrlHttpSegura = (valor) => {
   }
 };
 
+// Ruta relativa al mismo origen (p. ej. /api/v1), usada cuando un proxy inverso sirve la API.
+const esRutaMismoOrigen = (valor) => /^\/(?!\/)[^\s]*$/.test(valor);
+
 const esquemaEntorno = z.object({
   VITE_URL_BASE_API: z
     .string()
     .min(1, 'VITE_URL_BASE_API es obligatoria.')
-    .refine(validarUrlHttpSegura, 'VITE_URL_BASE_API debe usar http o https sin credenciales.'),
+    .refine(
+      (valor) => esRutaMismoOrigen(valor) || validarUrlHttpSegura(valor),
+      'VITE_URL_BASE_API debe ser una ruta /api/v1 o una URL http/https sin credenciales.'
+    ),
   VITE_TIEMPO_ESPERA_API_MS: z.coerce.number().int().min(2000).max(120000),
   VITE_URL_MOSAICO_MAPA: z
     .string()
