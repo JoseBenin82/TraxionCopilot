@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import EncabezadoOperativo from './componentes/EncabezadoOperativo.jsx';
 import TabTemplate from './componentes/tabs/TabTemplate.jsx';
-import { crearTabStore } from './componentes/tabs/TabStore.js';
+import { crearTabStore, useTabStore } from './componentes/tabs/TabStore.js';
+import { leerTabDeHash, sincronizarTabConHash } from './componentes/tabs/sincronizarHash.js';
 import { useFlujoTraxCopilot } from './hooks/useFlujoTraxCopilot.js';
 import { useSesionRbac } from './hooks/useSesionRbac.js';
 import VistaGobernanzaTrl5 from './vistas/VistaGobernanzaTrl5.jsx';
@@ -9,6 +10,7 @@ import VistaTraxCopilot from './vistas/VistaTraxCopilot.jsx';
 
 const TAB_TRAX_ROUTER = 'trax-router';
 const TAB_MONITOR = 'monitor';
+const IDS_TABS = [TAB_TRAX_ROUTER, TAB_MONITOR];
 
 function MensajesOperativos({ errorSesion, errorOperativo, notificacion, alLimpiar }) {
   return (
@@ -42,7 +44,19 @@ export default function Aplicacion() {
   const { sesion, saludSistema, rolSeleccionado, estaAutenticando, errorSesion, cambiarRol } =
     useSesionRbac();
   const flujo = useFlujoTraxCopilot(sesion ? sesion.token : '');
-  const [tabStore] = useState(() => crearTabStore(TAB_TRAX_ROUTER));
+  const [tabStore] = useState(() => crearTabStore(leerTabDeHash(IDS_TABS) ?? TAB_TRAX_ROUTER));
+
+  useEffect(() => sincronizarTabConHash(tabStore, IDS_TABS), [tabStore]);
+
+  // Carga el monitor al entrar a la pestana, incluso si se restaura desde la URL tras un refresh.
+  const idTabActiva = useTabStore(tabStore, (estado) => estado.idActiva);
+  const { cargarGobernanza } = flujo;
+  const hayToken = Boolean(sesion);
+  useEffect(() => {
+    if (idTabActiva === TAB_MONITOR && hayToken) {
+      cargarGobernanza();
+    }
+  }, [idTabActiva, hayToken, cargarGobernanza]);
 
   const tabs = [
     {
@@ -56,12 +70,6 @@ export default function Aplicacion() {
       render: () => <VistaGobernanzaTrl5 flujo={flujo} />,
     },
   ];
-
-  const manejarActivacionTab = (id) => {
-    if (id === TAB_MONITOR) {
-      flujo.cargarGobernanza();
-    }
-  };
 
   const manejarCargarDemo = () => {
     tabStore.getState().seleccionar(TAB_TRAX_ROUTER);
@@ -88,12 +96,7 @@ export default function Aplicacion() {
         />
       </div>
 
-      <TabTemplate
-        tabs={tabs}
-        store={tabStore}
-        etiqueta="Vistas del dashboard"
-        alActivarTab={manejarActivacionTab}
-      />
+      <TabTemplate tabs={tabs} store={tabStore} etiqueta="Vistas del dashboard" />
     </div>
   );
 }
