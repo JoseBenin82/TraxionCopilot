@@ -7,6 +7,7 @@ import pytest
 from aplicacion.esquemas.agente_copiloto import IntencionPlaneador, PrioridadServicio
 from aplicacion.servicios.agente_copiloto.capa_datos import (
     FRASES_POR_INTENCION,
+    INTENCIONES_SOLO_POR_REGLA,
     MENSAJE_ACLARACION,
     obtener_datos_entrenamiento,
 )
@@ -46,6 +47,7 @@ def test_ag08_datos_cubren_todas_las_intenciones_con_aumento() -> None:
         intencion.value
         for intencion in IntencionPlaneador
         if intencion != IntencionPlaneador.DESCONOCIDA
+        and intencion not in INTENCIONES_SOLO_POR_REGLA
     }
 
     assert etiquetas == intenciones_entrenables
