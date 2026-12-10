@@ -1,8 +1,12 @@
 :root {
   --fondo-pagina: #f3f6fb;
   --fondo-tarjeta: #ffffff;
-  --azul-traxion: #0b1f3a;
-  --azul-acento: #1d4ed8;
+  --azul-categoria: #1d4ed8;
+  --verde-vibrante: #22c55e;
+  --verde-marca: #16a34a;
+  --verde-fuerte: #15803d;
+  --verde-profundo: #166534;
+  --texto-marca: #10291b;
   --esmeralda: #0f766e;
   --esmeralda-claro: #ccfbf1;
   --ambar: #b45309;
@@ -39,7 +43,8 @@ body {
 }
 
 .encabezado-operativo {
-  background: linear-gradient(135deg, #0b1f3a 0%, #15325c 100%);
+  background: linear-gradient(135deg, #0b140f 0%, #132a1c 100%);
+  border-bottom: 3px solid var(--verde-vibrante);
   color: #ffffff;
   padding: 14px 24px;
   display: flex;
@@ -47,7 +52,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  box-shadow: 0 4px 16px rgba(11, 31, 58, 0.2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
 .marca-bloque h1 {
@@ -147,28 +152,28 @@ body {
 }
 
 .boton-etapa.completada {
-  background: var(--azul-traxion);
-  border-color: var(--azul-traxion);
+  background: var(--verde-fuerte);
+  border-color: var(--verde-fuerte);
   color: #ffffff;
 }
 
 .boton-etapa.completada:hover,
 .boton-etapa.completada:focus-visible {
-  background: #15325c;
+  background: var(--verde-profundo);
 }
 
 .boton-etapa.activa.pendiente {
   background: #ffffff;
-  border: 2px solid var(--azul-traxion);
-  color: var(--azul-traxion);
+  border: 2px solid var(--verde-fuerte);
+  color: var(--verde-fuerte);
 }
 
 .boton-etapa.activa.completada {
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.4);
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.45);
 }
 
 .boton-etapa:focus-visible {
-  outline: 2px solid var(--azul-acento);
+  outline: 2px solid var(--verde-marca);
   outline-offset: 2px;
 }
 
@@ -294,13 +299,13 @@ body {
 .tarjeta h2 {
   margin: 0 0 6px;
   font-size: 1.08rem;
-  color: var(--azul-traxion);
+  color: var(--texto-marca);
 }
 
 .tarjeta h3 {
   margin: 14px 0 8px;
   font-size: 0.95rem;
-  color: var(--azul-traxion);
+  color: var(--texto-marca);
 }
 
 .subtitulo-seccion {
@@ -331,12 +336,12 @@ body {
 }
 
 .boton-primario {
-  background: var(--azul-acento);
+  background: var(--verde-fuerte);
   color: #ffffff;
 }
 
 .boton-primario:hover:not(:disabled) {
-  background: #1e40af;
+  background: var(--verde-profundo);
 }
 
 .boton-esmeralda {
@@ -423,7 +428,7 @@ body {
   display: block;
   font-size: 1.18rem;
   font-weight: 700;
-  color: var(--azul-traxion);
+  color: var(--texto-marca);
   margin-top: 2px;
 }
 
@@ -524,7 +529,7 @@ body {
 
 .tarjeta-bsc {
   border: 1px solid var(--borde-suave);
-  border-top: 4px solid var(--azul-acento);
+  border-top: 4px solid var(--azul-categoria);
   border-radius: 10px;
   padding: 14px;
   background: #ffffff;
@@ -575,9 +580,9 @@ body {
 
 .chip {
   font-size: 0.76rem;
-  background: #eff6ff;
-  color: #1e40af;
-  border: 1px solid #bfdbfe;
+  background: #f0fdf4;
+  color: var(--verde-profundo);
+  border: 1px solid #bbf7d0;
   border-radius: 999px;
   padding: 5px 10px;
   cursor: pointer;
@@ -585,7 +590,7 @@ body {
 }
 
 .chip:hover {
-  background: #dbeafe;
+  background: #dcfce7;
 }
 
 /* Tabs del dashboard */
@@ -618,16 +623,16 @@ body {
 }
 
 .tab-boton:hover {
-  color: var(--azul-acento);
+  color: var(--verde-marca);
 }
 
 .tab-boton.activa {
-  color: var(--azul-traxion);
-  border-bottom-color: var(--azul-acento);
+  color: var(--texto-marca);
+  border-bottom-color: var(--verde-marca);
 }
 
 .tab-boton:focus-visible {
-  outline: 2px solid var(--azul-acento);
+  outline: 2px solid var(--verde-marca);
   outline-offset: -2px;
 }
 
@@ -731,7 +736,7 @@ body {
 }
 
 .boton-icono:focus-visible {
-  outline: 2px solid var(--azul-acento);
+  outline: 2px solid var(--verde-marca);
   outline-offset: 1px;
 }
 
@@ -774,7 +779,7 @@ body {
 
 .barra-progreso.activa {
   opacity: 1;
-  background: rgba(29, 78, 216, 0.12);
+  background: rgba(34, 197, 94, 0.16);
 }
 
 .barra-progreso.activa::after {
@@ -782,7 +787,7 @@ body {
   position: absolute;
   inset: 0 auto 0 0;
   width: 35%;
-  background: var(--azul-acento);
+  background: var(--verde-marca);
   border-radius: 3px;
   animation: progreso-indeterminado 1.3s ease-in-out infinite;
 }
@@ -943,7 +948,7 @@ body {
 }
 
 .grupo-kpi {
-  --color-categoria: var(--azul-acento);
+  --color-categoria: var(--azul-categoria);
   --fondo-categoria: #eff6ff;
 }
 
@@ -1016,7 +1021,7 @@ body {
 }
 
 .lista-hallazgos:focus-visible {
-  outline: 2px solid var(--azul-acento);
+  outline: 2px solid var(--verde-marca);
   outline-offset: 2px;
 }
 
@@ -1076,11 +1081,11 @@ body {
 
 .boton-orden:hover {
   background: rgba(15, 23, 42, 0.06);
-  color: var(--azul-traxion);
+  color: var(--texto-marca);
 }
 
 .boton-orden:focus-visible {
-  outline: 2px solid var(--azul-acento);
+  outline: 2px solid var(--verde-marca);
 }
 
 .paginador {
@@ -1132,4 +1137,155 @@ body {
 
 .boton-pagina:disabled:hover {
   background: #ffffff;
+}
+
+/* ===== Widget flotante del agente copiloto ===== */
+.widget-chat {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.widget-chat > * {
+  pointer-events: auto;
+}
+
+.widget-chat-boton {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: none;
+  border-radius: 50%;
+  background: var(--verde-fuerte);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow:
+    0 8px 24px rgba(21, 128, 61, 0.35),
+    0 0 0 4px rgba(34, 197, 94, 0.18);
+  transition:
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.widget-chat-boton:hover {
+  background: var(--verde-profundo);
+  transform: translateY(-2px);
+}
+
+.widget-chat-boton:focus-visible {
+  outline: 3px solid var(--verde-vibrante);
+  outline-offset: 3px;
+}
+
+.widget-chat-ventana {
+  width: min(420px, calc(100vw - 48px));
+  max-height: min(640px, calc(100vh - 140px));
+  overflow-y: auto;
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.22);
+  transform-origin: bottom right;
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  visibility: hidden;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease,
+    visibility 0s linear 0.22s;
+}
+
+.widget-chat.abierto .widget-chat-ventana {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease,
+    visibility 0s;
+}
+
+.widget-chat-ventana .panel-chat-copiloto {
+  margin: 0;
+  border-radius: 16px;
+}
+
+.widget-chat-ventana .lista-mensajes-chat {
+  max-height: 300px;
+}
+
+.cabecera-chat h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.acciones-cabecera-chat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ===== Avatares de la conversacion ===== */
+.fila-mensaje {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.fila-mensaje.planeador {
+  flex-direction: row-reverse;
+}
+
+.fila-mensaje .burbuja-chat {
+  max-width: 80%;
+}
+
+.avatar-chat {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.avatar-chat.agente {
+  background: #dcfce7;
+  color: var(--verde-fuerte);
+}
+
+.avatar-chat.planeador {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+/* ===== Filtro de la bitacora ===== */
+.cabecera-bitacora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.filtro-bitacora {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--texto-secundario);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-chat-ventana,
+  .widget-chat-boton {
+    transition: none;
+  }
 }
