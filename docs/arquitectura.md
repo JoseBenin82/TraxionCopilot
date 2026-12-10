@@ -18,19 +18,25 @@ TraxCopilot sigue una arquitectura desacoplada de **tres pilares** orientada a g
 
 ```mermaid
 flowchart TB
-    subgraph FE["Frontend — React 19 + Vite 8 (Puerto 5173)"]
-        UI["Aplicacion.jsx — 8 Etapas + Gobernanza"]
-        MAP["MapaRutasInteractivo (Leaflet + lazy)"]
-        CHAT["PanelChatCopiloto (Agente Conversacional)"]
-        HOOKS["Hooks: useSesionRbac, useFlujoTraxCopilot, useChatCopiloto"]
-        FESVC["Servicios HTTP + Validacion Zod v4"]
-        UI --> HOOKS
-        MAP --> HOOKS
+    subgraph FE["Frontend — React 19 + Vite 8 + Zustand 5 (Dev 5173 / Nginx 8080 / Vercel)"]
+        BOOT["inicio.jsx + LimiteErrores + Aplicacion.jsx"]
+        TABS["TabTemplate + TabStore (Trax Router / Monitor + Hash URL)"]
+        V1["VistaTraxCopilot (8 Etapas + MapaRutasInteractivo lazy)"]
+        V2["VistaGobernanzaTrl5 (Monitor KPIs + Bitacora Paginada)"]
+        CHAT["WidgetChatCopiloto (Portal Flotante) + PanelChatCopiloto"]
+        HOOKS["Hooks: useSesionRbac, useFlujoTraxCopilot, useChatCopiloto, usePaginacion"]
+        FESVC["Servicios HTTP + Validacion Zod v4 + Proxy /api (Vite o Nginx)"]
+        BOOT --> TABS
+        TABS --> V1
+        TABS --> V2
+        V1 --> CHAT
+        V1 --> HOOKS
+        V2 --> HOOKS
         CHAT --> HOOKS
         HOOKS --> FESVC
     end
 
-    subgraph BE["Backend — FastAPI + Uvicorn (Puerto 8000)"]
+    subgraph BE["Backend — FastAPI + Uvicorn (Puerto 8000 / PORT dinamico)"]
         API["10 Routers REST bajo /api/v1"]
         SEC["Seguridad: JWT HS256 (RBAC) + DetectorPrivacidadArco"]
         SVC["Servicios de Negocio: Demanda, Plantillas, As-Is, Reglas IA, Optimizacion, Decisiones, Impacto, Gobernanza"]
@@ -50,8 +56,8 @@ flowchart TB
         AGENT --> REPO
     end
 
-    subgraph DB["Persistencia — Docker Compose (Puerto 5432)"]
-        PG["PostgreSQL 16 + PostGIS 3.4 (11 tablas + indices GIST + 4 plantillas semilla)"]
+    subgraph DB["Persistencia — PostgreSQL 16 + PostGIS 3.4 (Puerto 5432)"]
+        PG["11 tablas operativas + indices espaciales GIST + 4 plantillas semilla"]
     end
 
     subgraph EXT["Integraciones Externas Hibridas (Respaldo Determinista Local)"]
@@ -60,8 +66,8 @@ flowchart TB
         NOM["Nominatim (Geocodificacion)"]
     end
 
-    FESVC -->|"HTTPS/HTTP JSON + Bearer JWT"| API
-    REPO -->|"SQLAlchemy 2.0 + GeoAlchemy2 + psycopg"| PG
+    FESVC -->|"HTTP/HTTPS JSON + Bearer JWT"| API
+    REPO -->|"SQLAlchemy 2.0 + GeoAlchemy2 + psycopg 3"| PG
     ADAPT -->|"Circuit-Breaker 30s + Fallback local"| OSRM
     ADAPT -->|"Structured Outputs + Fallback local"| LLM
     ADAPT -->|"Sin PII en logs + Catalogo colonias"| NOM
@@ -71,16 +77,19 @@ flowchart TB
 
 ## 3. Arquitectura del Frontend (`frontend/src/`)
 
-Aplicación SPA construida con **React 19** (ES2022+ / JSX, componentes funcionales puros), **Vite 8**, **Leaflet** y **Zod v4**.
+Aplicación SPA construida con **React 19** (ES2022+ / JSX, componentes funcionales puros), **Vite 8**, **Zustand 5**, **Leaflet**, **Zod v4**, `react-spinners`, `react-content-loader` e iconos SVG Feather locales (`assets/iconos/`).
 
 | Capa | Ubicación | Responsabilidad |
 | :--- | :--- | :--- |
-| **Configuración** | `configuracion/entorno.js` | Validación *fail-fast* de variables `VITE_*` con Zod v4 (URLs seguras y parámetros del mapa). |
-| **Constantes** | `constantes/catalogos.js` | Definición de roles RBAC, 8 etapas del flujo, motivos de rechazo, sistemas TaaS, zonas restringidas ISO 39001 y payloads del escenario demo de Puebla. |
-| **Servicios y Contratos** | `servicios/clienteHttp.js`, `servicioTraxCopilot.js`, `servicioAgenteCopiloto.js`, `esquemasApi.js`, `esquemasAgenteCopiloto.js` | Cliente `fetch` con autenticación Bearer JWT, manejo uniforme de errores de dominio y validación de respuestas en tiempo de ejecución con Zod. |
-| **Custom Hooks** | `hooks/useSesionRbac.js`, `useFlujoTraxCopilot.js`, `useChatCopiloto.js` | Separación completa entre estado/fetching y presentación: sesión JWT y cambio de rol, orquestación de las 8 etapas + carga Demo Puebla 1 clic, y estado conversacional del agente. |
-| **Componentes de Presentación** | `componentes/EncabezadoOperativo.jsx`, `BarraEtapasFlujo.jsx`, `Etapa*.jsx` (8 vistas), `TarjetaRutaHitl.jsx`, `MapaRutasInteractivo.jsx`, `PanelChatCopiloto.jsx`, `PanelGobernanzaTrl5.jsx` | Vistas desacopladas con *code splitting* (`React.lazy` + `Suspense`) para el mapa Leaflet y el tablero Balanced Scorecard. |
-| **Utilidades y Estilos** | `utilidades/formateadores.js`, `estilos/globales.css`, `estilos/chatCopiloto.css` | Formateo `es-MX` (moneda MXN, porcentajes, fechas), decodificación de polilíneas y hojas de estilo modulares. |
+| **Arranque y Resiliencia** | `inicio.jsx`, `Aplicacion.jsx`, `componentes/LimiteErrores.jsx` | Montaje raíz envuelto en límite de errores (`LimiteErrores`) y recuperación automática con enfriamiento ante `vite:preloadError` (chunks obsoletos tras despliegues). |
+| **Configuración** | `configuracion/entorno.js` | Validación *fail-fast* de variables `VITE_*` con Zod v4; acepta ruta relativa al mismo origen (`/api/v1` detrás de proxy Vite/Nginx) o URL `http`/`https` sin credenciales. |
+| **Constantes** | `constantes/catalogos.js` | Definición de roles RBAC, 8 etapas del flujo (títulos y subtítulos simplificados), motivos de rechazo, sistemas TaaS, zonas restringidas ISO 39001 y escenario demo de Puebla. |
+| **Vistas y Pestañas** | `vistas/VistaTraxCopilot.jsx`, `vistas/VistaGobernanzaTrl5.jsx`, `componentes/tabs/` (`TabTemplate.jsx`, `TabIndex.jsx`, `TabViewport.jsx`, `TabStore.js`, `sincronizarHash.js`) | Separación del dashboard en **Trax Router** y **Monitor** con estado en `Zustand` sincronizado al hash de la URL para conservar la pestaña activa al recargar. |
+| **Servicios y Contratos** | `servicios/clienteHttp.js`, `servicioTraxCopilot.js`, `servicioAgenteCopiloto.js`, `esquemasApi.js`, `esquemasAgenteCopiloto.js` | Cliente `fetch` con autenticación Bearer JWT, manejo uniforme de errores de dominio y validación de respuestas en tiempo de ejecución con Zod v4. |
+| **Custom Hooks** | `hooks/useSesionRbac.js`, `useFlujoTraxCopilot.js`, `useChatCopiloto.js`, `usePaginacion.js` | Separación completa entre estado/fetching y presentación: sesión JWT y cambio de rol, orquestación de las 8 etapas + carga Demo Puebla 1 clic, estado conversacional del agente y ordenamiento/paginación de la bitácora. |
+| **Componentes de Dominio** | `EncabezadoOperativo.jsx`, `BarraEtapasFlujo.jsx`, `Etapa*.jsx` (8 vistas), `TarjetaRutaHitl.jsx`, `MapaRutasInteractivo.jsx`, `WidgetChatCopiloto.jsx`, `PanelChatCopiloto.jsx`, `PanelGobernanzaTrl5.jsx` | Vistas desacopladas con *code splitting* (`React.lazy` + `Suspense`) para mapa Leaflet y tablero Balanced Scorecard, barra de etapas compacta numerada (1-8) y widget flotante colapsable (`createPortal`) para el Agente Copiloto. |
+| **Componentes UI Atómicos** | `componentes/ui/Icono.jsx`, `Cargador.jsx`, `Esqueletos.jsx`, `GruposKpi.jsx`, `Paginador.jsx` | Iconos vectoriales Feather con máscara CSS, indicadores de carga (`react-spinners`), esqueletos (`react-content-loader`), agrupador visual de KPIs reutilizado en *Monitor* y *Auditoría*, y paginador configurable (10/20/50/100). |
+| **Utilidades y Estilos** | `utilidades/formateadores.js`, `utilidades/etapasCompletadas.js`, `estilos/globales.css`, `estilos/chatCopiloto.css` | Formateo `es-MX` (moneda MXN, porcentajes, fechas), cálculo de progreso por etapas, decodificación de polilíneas y hojas de estilo modulares en verde de marca. |
 
 ---
 
@@ -90,20 +99,20 @@ El backend aplica **arquitectura en capas** con **inyección de dependencias** c
 
 ### 4.1 Capas Internas
 
-- **Configuración (`configuracion.py`):** `ConfiguracionAplicacion` basada en `pydantic-settings`. Valida al arranque variables obligatorias (`URL_BASE_DATOS`, `SECRETO_JWT >= 32 caracteres`, `ORIGENES_CORS`) y bloquea URLs con protocolos distintos de `http`/`https` o credenciales embebidas.
+- **Configuración (`configuracion.py`):** `ConfiguracionAplicacion` basada en `pydantic-settings`. Valida al arranque variables obligatorias (`URL_BASE_DATOS`, `SECRETO_JWT >= 32 caracteres`, `ORIGENES_CORS`), normaliza automáticamente esquemas `postgres://` y `postgresql://` de proveedores gestionados a `postgresql+psycopg://` (psycopg 3) y bloquea URLs HTTP con protocolos distintos de `http`/`https` o credenciales embebidas.
 - **Dominio (`dominio/`):** Enumeraciones de estado, roles y perfiles (`enumeraciones.py`), utilidades de geometría vial (`geometria.py`) y polígonos de zonas restringidas ISO 39001 (`zonas_restringidas.py`).
 - **Esquemas (`esquemas/`):** Modelos `Pydantic v2` con alias JSON alineados al contrato OpenAPI (`api/api.yaml`) y a los contratos del Agente Copiloto (`agente_copiloto.py`).
 - **Seguridad (`seguridad/`):** Emisión y validación de JWT HS256 + `VerificadorRol` (`autenticacion.py`) y detección/descarte de PII ARCO (`privacidad.py`).
 - **Servicios de Negocio (`servicios/`):**
-  - `servicio_privacidad_demanda.py` — Gestión de escenarios, ingesta CSV/Excel, PII Drop, proyección a nodo vial y aislamiento de errores.
+  - `servicio_privacidad_demanda.py` — Gestión de escenarios, ingesta CSV/Excel, PII Drop, proyección a nodo vial y aislamiento de errores (conservando turno y colonia de referencia para resolución posterior).
   - `servicio_plantillas.py` — Catálogo de plantillas corporativas, asignación de reglas blandas y flujo de excepciones en ámbar (aprobación `SUPERVISOR`).
-  - `servicio_auditoria_as_is.py` — Auditoría de rutas manuales actuales y cálculo del *Score de Estandarización (0–100)*.
+  - `servicio_auditoria_as_is.py` — Auditoría de rutas manuales actuales y cálculo del *Score de Estandarización (0-100)*.
   - `servicio_reglas_ia.py` — Traducción de reglas en lenguaje natural vía LLM/local, bloqueo ante PII o conflicto con reglas duras y confirmación humana.
   - `motor_clustering_vrp.py` y `servicio_optimizacion.py` — Clustering geoespacial (`scikit-learn`), solver CVRPTW (`Google OR-Tools` con `time_limit` y `solution_limit` para cumplir SLA `< 15 s` con 300 pax) y etiquetado de rutas candidatas EV (`< 120 km/día`).
   - `validador_nom087.py` — Validador determinista bloqueante de NOM-087-SCT-2-2017, LFT y zonas restringidas ISO 39001.
   - `servicio_decisiones.py` — Explicabilidad de rutas sin PII, ajuste manual de paradas en mapa con revalidación en tiempo real y aprobación/rechazo *Human-in-the-Loop*.
   - `servicio_impacto_exportacion.py` — Cálculo del *Balanced Scorecard* (Operación, Finanzas separando ahorro marginal vs. ahorro total, Personas, Planeta ASG bajo GHG Protocol e Impacto Social), exportación `CSV`/`JSON`/`GeoJSON` y publicación TaaS con bloqueo si el escenario no está `APROBADO`.
-  - `servicio_gobernanza.py` — Bitácora auditable con hashes SHA-256 y cálculo agregado de KPIs del servicio.
+  - `servicio_gobernanza.py` — Bitácora auditable con hashes SHA-256 (hasta 200 eventos por consulta, global o filtrada por escenario) y cálculo agregado de KPIs del servicio.
 - **Repositorios (`repositorios/`):** Interfaz abstracta `RepositorioTraxCopilot` (`interfaz.py`), modelos ORM SQLAlchemy/GeoAlchemy2 (`modelos_orm.py`), semillas oficiales (`plantillas_iniciales.py`), implementación productiva `RepositorioPostgis` (`repositorio_postgis.py`) e implementación en memoria `RepositorioMemoria` (`repositorio_memoria.py`, usable en `pytest` y en `ejecutar_demo_memoria.py`).
 
 ### 4.2 Mapa de Routers y Endpoints REST (`/api/v1`)
@@ -125,29 +134,29 @@ El backend aplica **arquitectura en capas** con **inyección de dependencias** c
 
 ## 5. Módulo Agente Copiloto Conversacional (`servicios/agente_copiloto/`)
 
-Integrado en `rutas/agente_copiloto.py` y consumido por `PanelChatCopiloto.jsx`, este módulo aplica la regla **"el código decide; el agente solo conversa"**:
+Integrado en `rutas/agente_copiloto.py` y expuesto en el frontend mediante el widget flotante `WidgetChatCopiloto.jsx` + `PanelChatCopiloto.jsx` dentro de `VistaTraxCopilot.jsx`, este módulo aplica la regla **"el código decide; el agente solo conversa"**:
 
 ```mermaid
 flowchart LR
     MSG["Mensaje / Accion del Planeador"] --> P1["capa_procesamiento.py (Normalizacion)"]
-    P1 --> P2["capa_inteligencia.py (Reglas + TF-IDF + MLP, umbral 0.6)"]
+    P1 --> P2["capa_inteligencia.py + capa_datos.py (Reglas + TF-IDF + MLP, umbral 0.6)"]
     P2 --> P3["capa_respuesta.py + servicio_agente.py (Maquina de Estados)"]
     P3 --> Q["cuestionario_servicio.py (6 datos obligatorios)"]
     P3 --> R["resolucion_registros.py (Nominatim / catalogo_colonias / Exclusion)"]
     P3 --> O["revision_optimizacion.py + evaluacion_reglas.py (Semaforo Verde/Amarillo/Rojo)"]
-    P3 --> I["redaccion_impacto.py (Lee ServicioImpactoExportacion sin inventar cifras)"]
+    P3 --> I["redaccion_impacto.py + redaccion_mensajes.py (Lee ServicioImpactoExportacion sin inventar cifras)"]
 ```
 
-- **Gestión de estado por escenario:** `estado_agente.py` y `sesion_agente.py` (`AlmacenSesionesAgente`) conservan el avance del cuestionario, filas pendientes, filas excluidas y banderas de riesgo por ubicación aproximada.
+- **Gestión de estado por escenario:** `estado_agente.py` y `sesion_agente.py` (`AlmacenSesionesAgente`) conservan el avance del cuestionario, filas pendientes, filas excluidas y banderas de riesgo por ubicación aproximada. Actualmente las sesiones se almacenan en memoria del proceso (pendiente persistencia en PostgreSQL).
 - **Detección y resolución de registros incompletos:** `registros_pendientes.py` y `resolucion_registros.py` permiten resolver filas sin coordenadas ofreciendo 3 vías explícitas: capturar dirección vía `AdaptadorGeocodificacion` (Nominatim), usar centroide de colonia (`catalogo_colonias.py`) marcando bandera de riesgo, o excluir el registro para atención del coordinador.
 - **Semáforo normativo:** `evaluacion_reglas.py` clasifica el resultado en **Verde** (todo cumple), **Amarillo** (regla blanda requiere excepción de `SUPERVISOR`) o **Rojo** (regla dura bloquea la operación).
-- **Caso Traxión reproducible:** `caso_traxion_chalco.py` y `servicio_caso_traxion.py` ejecutan el escenario Chalco → Cuautitlán Izcalli (`POST /api/v1/demo/caso-traxion`) devolviendo unidades, paradas, tiempo máximo a bordo, preguntas del agente y semáforo calculados en vivo por el motor.
+- **Caso Traxión reproducible:** `caso_traxion_chalco.py` y `servicio_caso_traxion.py` ejecutan el escenario Chalco -> Cuautitlán Izcalli (`POST /api/v1/demo/caso-traxion`, 52 colaboradores) devolviendo unidades, paradas, tiempo máximo a bordo, preguntas del agente y semáforo calculados en vivo por el motor.
 
 ---
 
 ## 6. Modelo de Datos y Persistencia (`db/init.sql`)
 
-La base de datos corre en Docker (`docker-compose.yml`, imagen `postgis/postgis:16-3.4`, contenedor `traxcopilot_postgis`, volumen persistente `datos_postgis`). Al iniciar por primera vez ejecuta `db/init.sql` (idempotente y sincronizado con `modelos_orm.py`, verificado por pruebas automatizadas).
+La base de datos forma parte de la orquestación de `docker-compose.yml` (imagen `postgis/postgis:16-3.4`, contenedor `traxcopilot_postgis`, volumen persistente `datos_postgis`). Al iniciar por primera vez ejecuta `db/init.sql` (idempotente y sincronizado con `modelos_orm.py`, verificado por pruebas automatizadas).
 
 ```mermaid
 erDiagram
@@ -170,9 +179,9 @@ erDiagram
 | `plantillas_estandar` | Catálogo versionado de estándares corporativos | Semilla inicial con `TPL-IND-01`, `TPL-CORP-01`, `TPL-ESC-01` y `TPL-CAUSA-01` (`JSONB`). |
 | `escenarios` | Escenarios de planeación, destino, estado y cumplimiento NOM-087 | `geometria_destino geometry(POINT, 4326)` con índice espacial `GIST`. |
 | `pasajeros_anonimizados` | Demanda sin PII (`token_pasajero`, turno y nodo vial) | `geometria_nodo geometry(POINT, 4326)` con índice espacial `GIST`. |
-| `errores_demanda` | Filas inválidas o incompletas aisladas en ingesta | Contenido sanitizado para descarga CSV y resolución por el agente. |
+| `errores_demanda` | Filas inválidas o incompletas aisladas en ingesta | Contenido sanitizado (conservando turno y colonia de referencia) para descarga CSV y resolución por el agente. |
 | `excepciones_plantilla` | Solicitudes de excepción en ámbar sobre reglas blandas | Flujo de autorización por `SUPERVISOR` / `ADMIN_TAAS`. |
-| `auditorias_as_is` | Resultado de auditoría de rutas manuales actuales | Score `0–100`, brechas y hallazgos georreferenciados (`JSONB`). |
+| `auditorias_as_is` | Resultado de auditoría de rutas manuales actuales | Score `0-100`, brechas y hallazgos georreferenciados (`JSONB`). |
 | `reglas_escenario` | Reglas locales traducidas por el Copiloto IA y confirmadas | Estado de validación y parámetros estructurados (`JSONB`). |
 | `rutas_optimizadas` | Planes de ruta generados por OR-Tools por turno | Bandera `candidata_ev` y paradas/horarios/métricas (`JSONB`). |
 | `explicaciones_ruta` | Resumen ejecutivo y explicaciones en español por ruta | Generadas sin PII (`JSONB`). |
@@ -216,15 +225,26 @@ erDiagram
 
 ---
 
-## 9. Topología de Despliegue Local y Verificación
+## 9. Topología de Despliegue y Verificación
 
-| Componente | Tecnología / Comando | Puerto |
-| :--- | :--- | :---: |
-| **Base de datos** | Docker Compose (`docker compose up -d`) — `postgis/postgis:16-3.4` | `5432` |
-| **Backend API** | Uvicorn (`uvicorn aplicacion.servidor:aplicacion --reload --port 8000`) o modo memoria (`python ejecutar_demo_memoria.py`) | `8000` |
-| **Frontend Web** | Vite (`npm run dev`) | `5173` |
+### 9.1 Stack Completo con Docker Compose (`docker-compose.yml`)
 
-### Controles de Calidad Automatizados
+| Servicio / Contenedor | Imagen / Construcción | Puerto | Detalles clave |
+| :--- | :--- | :---: | :--- |
+| `postgres_postgis` (`traxcopilot_postgis`) | `postgis/postgis:16-3.4` | `5432` | Volumen `datos_postgis`, inicialización `db/init.sql` y `healthcheck` con `pg_isready`. |
+| `backend` (`traxcopilot_backend`) | `backend/Dockerfile` (`python:3.13-slim`) | `8000` | Instala `libgomp1`, usuario sin privilegios (`traxcopilot`), `PORT` dinámico, `--proxy-headers` y `healthcheck` sobre `/api/v1/health`. |
+| `frontend` (`traxcopilot_frontend`) | `frontend/Dockerfile` (`node:22-alpine` -> `nginxinc/nginx-unprivileged:1.27-alpine`) | `8080` | Compila con `npm run build` (incluye ESLint), sirve SPA con `frontend/nginx.conf` (gzip, `no-cache` en `index.html` y proxy inverso `/api/` -> `http://backend:8000`). |
+
+### 9.2 Despliegue en Nube y Desarrollo Local
+
+- **Backend en nube (`backend/Dockerfile`):** compatible con Render, Cloud Run y Railway mediante variable dinámica `PORT`, cabeceras `X-Forwarded-*` para proxies TLS y normalización automática de `URL_BASE_DATOS` a `postgresql+psycopg://`.
+- **Frontend en Vercel (`frontend/vercel.json`):** compilación con Vite (`npm run build`), reescritura SPA hacia `/index.html`, caché inmutable en `/assets/*` y cabeceras de seguridad (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+- **Desarrollo local por servicios:**
+  - Base de datos: `docker compose up -d postgres_postgis` (`5432`).
+  - Backend: `uvicorn aplicacion.servidor:aplicacion --reload --port 8000` (`8000`) o modo demo sin PostgreSQL con `python ejecutar_demo_memoria.py`.
+  - Frontend: `npm run dev` (`5173`, con proxy `/api` en `frontend/vite.config.js` apuntando a `VITE_PROXY_API`, por defecto `http://localhost:8000`).
+
+### 9.3 Controles de Calidad Automatizados
 
 - **Backend:** `ruff check .` (PEP 8 y complejidad ciclomática `< 10`) y suite `pytest` (flujo E2E, sincronización de `db/init.sql` con ORM/semillas, SLA `< 15 s` para 300 pasajeros y pruebas del Agente Copiloto + Caso Traxión).
 - **Frontend:** `npm run format:check` (Prettier), `npm run lint` (ESLint 9 + `react`, `react-hooks`, `jsx-a11y`, complejidad `< 10`) y `npm run build` (ejecuta `lint` antes de compilar con Vite).
