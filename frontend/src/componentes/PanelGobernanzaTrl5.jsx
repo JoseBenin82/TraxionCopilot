@@ -137,6 +137,9 @@ export default function PanelGobernanzaTrl5({
   kpisServicio,
   bitacoraAuditoria,
   estaCargando,
+  escenarioActivo,
+  soloEscenarioActivo,
+  alCambiarFiltro,
   alActualizar,
 }) {
   return (
@@ -161,7 +164,20 @@ export default function PanelGobernanzaTrl5({
 
       {kpisServicio && <GruposKpi categorias={CATEGORIAS_KPI} datos={kpisServicio} />}
 
-      <h3>Bitacora Auditable de Decisiones ({bitacoraAuditoria.length} eventos)</h3>
+      <div className="cabecera-bitacora">
+        <h3>Bitácora auditable de decisiones ({bitacoraAuditoria.length} eventos)</h3>
+        {escenarioActivo && (
+          <label className="filtro-bitacora">
+            <input
+              type="checkbox"
+              checked={soloEscenarioActivo}
+              disabled={estaCargando}
+              onChange={(evento) => alCambiarFiltro(evento.target.checked)}
+            />
+            Solo escenario activo ({escenarioActivo.name})
+          </label>
+        )}
+      </div>
       <TablaBitacora registros={bitacoraAuditoria} />
     </section>
   );

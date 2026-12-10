@@ -477,19 +477,23 @@ export function useFlujoTraxCopilot(token) {
     [token, escenarioActivo, ejecutarAccion, notificarExito]
   );
 
-  const cargarGobernanza = useCallback(async () => {
-    if (!token) {
-      return;
-    }
-    await ejecutarAccion(async () => {
-      const [logs, kpis] = await Promise.all([
-        consultarBitacoraApi(token, escenarioActivo?.scenario_id || null),
-        consultarKpisServicioApi(token),
-      ]);
-      setBitacoraAuditoria(logs);
-      setKpisServicio(kpis);
-    });
-  }, [token, escenarioActivo, ejecutarAccion]);
+  const cargarGobernanza = useCallback(
+    async ({ soloEscenarioActivo = false } = {}) => {
+      if (!token) {
+        return;
+      }
+      await ejecutarAccion(async () => {
+        const filtroEscenario = soloEscenarioActivo ? escenarioActivo?.scenario_id : null;
+        const [logs, kpis] = await Promise.all([
+          consultarBitacoraApi(token, filtroEscenario || null),
+          consultarKpisServicioApi(token),
+        ]);
+        setBitacoraAuditoria(logs);
+        setKpisServicio(kpis);
+      });
+    },
+    [token, escenarioActivo, ejecutarAccion]
+  );
 
   return {
     etapaActiva,
