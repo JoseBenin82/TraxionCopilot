@@ -19,6 +19,7 @@ class DatoServicio(StrEnum):
     HORA_ENTRADA = "HORA_ENTRADA"
     FLOTA = "FLOTA"
     PRIORIDAD = "PRIORIDAD"
+    PADRON = "PADRON"
 
 
 class PrioridadServicio(StrEnum):
@@ -88,7 +89,12 @@ class RespuestaChatAgente(ModeloContrato):
         default_factory=list,
         alias="pending_items",
     )
+    registros_excluidos: list[RegistroPendiente] = Field(
+        default_factory=list,
+        alias="excluded_items",
+    )
     opciones: list[TipoAccionAgente] = Field(default_factory=list, alias="options")
+    respuestas_sugeridas: list[str] = Field(default_factory=list, alias="suggested_answers")
     banderas_riesgo: list[BanderaRiesgo] = Field(default_factory=list, alias="risk_flags")
     listo_para_optimizar: bool = Field(alias="ready_to_optimize")
     intencion: IntencionPlaneador | None = Field(default=None, alias="intent")

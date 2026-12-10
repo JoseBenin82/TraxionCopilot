@@ -23,6 +23,7 @@ class ContextoServicio:
     horas_entrada: tuple[str, ...]
     asientos_disponibles: int
     prioridad: PrioridadServicio | None
+    registros_padron: int
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,10 @@ def _tiene_prioridad(contexto: ContextoServicio) -> bool:
     return contexto.prioridad is not None
 
 
+def _tiene_padron(contexto: ContextoServicio) -> bool:
+    return contexto.registros_padron > 0
+
+
 PASOS_SERVICIO: tuple[PasoServicio, ...] = (
     PasoServicio(
         DatoServicio.PLANTILLA,
@@ -79,12 +84,18 @@ PASOS_SERVICIO: tuple[PasoServicio, ...] = (
         "¿Qué priorizamos en este servicio: menos costo o menos tiempo a bordo?",
         _tiene_prioridad,
     ),
+    PasoServicio(
+        DatoServicio.PADRON,
+        "Aún no hay padrón de colaboradores. Carga el archivo CSV o XLSX para revisarlo.",
+        _tiene_padron,
+    ),
 )
 
 
 def construir_contexto_servicio(
     escenario: EscenarioRespuesta,
     prioridad: PrioridadServicio | None,
+    registros_padron: int,
 ) -> ContextoServicio:
     asientos = sum(
         flota.capacidad * flota.cantidad
@@ -97,6 +108,7 @@ def construir_contexto_servicio(
         horas_entrada=tuple(turno.hora_llegada for turno in escenario.turnos),
         asientos_disponibles=asientos,
         prioridad=prioridad,
+        registros_padron=registros_padron,
     )
 
 

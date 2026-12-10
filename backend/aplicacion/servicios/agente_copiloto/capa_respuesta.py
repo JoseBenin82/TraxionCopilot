@@ -30,6 +30,7 @@ PATRON_PALABRA_DIRECCION = re.compile(
 )
 PATRON_DIGITO = re.compile(r"\d")
 PATRON_PISTA_HORA = re.compile(r"\b(?:entrada|entran|a las|hora|am|pm|a m|p m)\b")
+PATRON_CODIGO_PLANTILLA = re.compile(r"\bTPL-[A-Z]+-\d+\b", re.IGNORECASE)
 
 
 class FuenteInterpretacion(StrEnum):
@@ -68,6 +69,8 @@ def detectar_intencion_por_reglas(mensaje: str, texto_norm: str) -> IntencionPla
         return IntencionPlaneador.EXCLUIR_REGISTRO
     if _es_direccion_escrita(texto_norm):
         return IntencionPlaneador.DAR_DIRECCION
+    if PATRON_CODIGO_PLANTILLA.search(mensaje):
+        return IntencionPlaneador.RESPONDER_DATO_SERVICIO
     if _extraer_hora_entrada(mensaje, texto_norm):
         return IntencionPlaneador.RESPONDER_DATO_SERVICIO
     return None
