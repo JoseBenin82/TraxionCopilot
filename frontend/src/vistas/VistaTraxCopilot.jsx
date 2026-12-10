@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { obtenerPermisosRol, siguienteEtapaRol } from '../constantes/permisosRol.js';
 import { calcularEtapasCompletadas } from '../utilidades/etapasCompletadas.js';
 import BarraEtapasFlujo from '../componentes/BarraEtapasFlujo.jsx';
 import EtapaAprobacionHitl from '../componentes/EtapaAprobacionHitl.jsx';
@@ -10,13 +11,27 @@ import EtapaOptimizacionVrp from '../componentes/EtapaOptimizacionVrp.jsx';
 import EtapaPlantillaEstandares from '../componentes/EtapaPlantillaEstandares.jsx';
 import WidgetChatCopiloto from '../componentes/WidgetChatCopiloto.jsx';
 import { BarraProgreso } from '../componentes/ui/Cargador.jsx';
+import Icono from '../componentes/ui/Icono.jsx';
 import { EsqueletoMapa, EsqueletoTablero } from '../componentes/ui/Esqueletos.jsx';
 
 const MapaRutasInteractivo = lazy(() => import('../componentes/MapaRutasInteractivo.jsx'));
 const EtapaTableroImpacto = lazy(() => import('../componentes/EtapaTableroImpacto.jsx'));
 
+function propsDemandaSegunRol(rolActual, siguiente) {
+  const puedeEditar = obtenerPermisosRol(rolActual).puedeEditar;
+  return {
+    soloLectura: !puedeEditar,
+    textoContinuar: puedeEditar
+      ? 'Continuar a Plantilla (Etapa 2)'
+      : `Continuar a la Etapa ${siguiente}`,
+  };
+}
+
 function ContenidoEtapaActiva({ flujo, rolActual }) {
   const etapa = flujo.etapaActiva;
+  const siguiente = siguienteEtapaRol(rolActual, etapa);
+  // Avanza a la siguiente etapa visible para el rol; sin siguiente no se muestra el boton.
+  const continuar = siguiente ? () => flujo.setEtapaActiva(siguiente) : undefined;
   if (etapa === 1) {
     return (
       <EtapaDemandaArco
@@ -28,7 +43,8 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
         alCrearEscenario={flujo.crearEscenario}
         alCargarDemanda={flujo.cargarDemanda}
         alDescargarErrores={flujo.descargarErroresCsv}
-        alContinuar={() => flujo.setEtapaActiva(2)}
+        alContinuar={continuar}
+        {...propsDemandaSegunRol(rolActual, siguiente)}
       />
     );
   }
@@ -42,7 +58,7 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
         estaCargando={flujo.estaCargando}
         alAsignarPlantilla={flujo.asignarPlantilla}
         alResolverExcepcion={flujo.resolverExcepcionPlantilla}
-        alContinuar={() => flujo.setEtapaActiva(3)}
+        alContinuar={continuar}
       />
     );
   }
@@ -53,7 +69,7 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
         auditoriaAsIs={flujo.auditoriaAsIs}
         estaCargando={flujo.estaCargando}
         alEjecutarAuditoria={flujo.ejecutarAuditoriaAsIs}
-        alContinuar={() => flujo.setEtapaActiva(4)}
+        alContinuar={continuar}
       />
     );
   }
@@ -66,7 +82,7 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
         estaCargando={flujo.estaCargando}
         alEnviarInstruccion={flujo.enviarReglaCopiloto}
         alConfirmarRegla={flujo.confirmarReglaIa}
-        alContinuar={() => flujo.setEtapaActiva(5)}
+        alContinuar={continuar}
       />
     );
   }
@@ -79,7 +95,7 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
         rutasOptimizadas={flujo.rutasOptimizadas}
         estaCargando={flujo.estaCargando}
         alOptimizar={flujo.ejecutarOptimizacionVrp}
-        alContinuar={() => flujo.setEtapaActiva(6)}
+        alContinuar={continuar}
       />
     );
   }
@@ -95,7 +111,7 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
         alAprobarEscenario={flujo.aprobarEscenarioCompleto}
         alContinuar={() => {
           flujo.cargarTableroImpacto();
-          flujo.setEtapaActiva(7);
+          flujo.setEtapaActiva(siguiente);
         }}
       />
     );
@@ -108,7 +124,7 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
           estaCargando={flujo.estaCargando}
           alRecargarTablero={flujo.cargarTableroImpacto}
           alDescargarReporte={(formato) => flujo.descargarArtefacto('reporte_impacto', formato)}
-          alContinuar={() => flujo.setEtapaActiva(8)}
+          alContinuar={continuar}
         />
       </Suspense>
     );
@@ -156,9 +172,11 @@ function EspacioOperativoPrincipal({ flujo, rolSeleccionado }) {
 
 /** Vista 1 (Trax Router): flujo operativo TraxCopilot, etapas 1 a 8. */
 export default function VistaTraxCopilot({ flujo, rolSeleccionado, token }) {
+  const permisos = obtenerPermisosRol(rolSeleccionado);
   return (
     <>
       <BarraEtapasFlujo
+        rolActual={rolSeleccionado}
         etapaActiva={flujo.etapaActiva}
         escenarioActivo={flujo.escenarioActivo}
         resultadoDemanda={flujo.resultadoDemanda}
@@ -168,10 +186,18 @@ export default function VistaTraxCopilot({ flujo, rolSeleccionado, token }) {
         alSeleccionarEtapa={flujo.setEtapaActiva}
       />
       <BarraProgreso activa={flujo.estaCargando} />
+      {permisos.aviso && (
+        <div className="aviso-rol" role="note">
+          <Icono nombre="user" tamano={16} />
+          <span>{permisos.aviso}</span>
+        </div>
+      )}
       <main className="area-trabajo" aria-busy={flujo.estaCargando}>
         <EspacioOperativoPrincipal flujo={flujo} rolSeleccionado={rolSeleccionado} />
       </main>
-      <WidgetChatCopiloto token={token} escenarioActivo={flujo.escenarioActivo} />
+      {permisos.verAgente && (
+        <WidgetChatCopiloto token={token} escenarioActivo={flujo.escenarioActivo} />
+      )}
     </>
   );
 }

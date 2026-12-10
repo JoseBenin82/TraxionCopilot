@@ -64,9 +64,11 @@ export default function EtapaTableroImpacto({
         >
           Exportar Reporte JSON (ASG / Licitacion)
         </button>
-        <button type="button" className="boton boton-esmeralda" onClick={alContinuar}>
-          Ir a Exportacion y Publicacion TaaS (Etapa 8)
-        </button>
+        {alContinuar && (
+          <button type="button" className="boton boton-esmeralda" onClick={alContinuar}>
+            Ir a Exportacion y Publicacion TaaS (Etapa 8)
+          </button>
+        )}
       </div>
 
       <div className="rejilla-bsc">

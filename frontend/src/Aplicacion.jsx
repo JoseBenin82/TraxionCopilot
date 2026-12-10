@@ -4,6 +4,7 @@ import Icono from './componentes/ui/Icono.jsx';
 import TabTemplate from './componentes/tabs/TabTemplate.jsx';
 import { crearTabStore, useTabStore } from './componentes/tabs/TabStore.js';
 import { leerTabDeHash, sincronizarTabConHash } from './componentes/tabs/sincronizarHash.js';
+import { etapaPermitida, obtenerPermisosRol, primeraEtapaRol } from './constantes/permisosRol.js';
 import { useFlujoTraxCopilot } from './hooks/useFlujoTraxCopilot.js';
 import { useSesionRbac } from './hooks/useSesionRbac.js';
 import VistaGobernanzaTrl5 from './vistas/VistaGobernanzaTrl5.jsx';
@@ -66,13 +67,29 @@ export default function Aplicacion() {
   const idTabActiva = useTabStore(tabStore, (estado) => estado.idActiva);
   const { cargarGobernanza } = flujo;
   const hayToken = Boolean(sesion);
+  const permisos = obtenerPermisosRol(rolSeleccionado);
+  const { etapaActiva, setEtapaActiva } = flujo;
+
+  // Al cambiar de rol se sale de las vistas que el rol nuevo no puede ver.
   useEffect(() => {
-    if (idTabActiva === TAB_MONITOR && hayToken) {
+    if (!permisos.verMonitor && idTabActiva === TAB_MONITOR) {
+      tabStore.getState().seleccionar(TAB_TRAX_ROUTER);
+    }
+  }, [permisos.verMonitor, idTabActiva, tabStore]);
+
+  useEffect(() => {
+    if (!etapaPermitida(rolSeleccionado, etapaActiva)) {
+      setEtapaActiva(primeraEtapaRol(rolSeleccionado));
+    }
+  }, [rolSeleccionado, etapaActiva, setEtapaActiva]);
+
+  useEffect(() => {
+    if (idTabActiva === TAB_MONITOR && hayToken && permisos.verMonitor) {
       cargarGobernanza();
     }
-  }, [idTabActiva, hayToken, cargarGobernanza]);
+  }, [idTabActiva, hayToken, permisos.verMonitor, cargarGobernanza]);
 
-  const tabs = [
+  const tabsDisponibles = [
     {
       id: TAB_TRAX_ROUTER,
       etiqueta: 'Trax Router',
@@ -88,6 +105,7 @@ export default function Aplicacion() {
       render: () => <VistaGobernanzaTrl5 flujo={flujo} />,
     },
   ];
+  const tabs = tabsDisponibles.filter((tab) => tab.id !== TAB_MONITOR || permisos.verMonitor);
 
   const [cargandoDemo, setCargandoDemo] = useState(false);
   const manejarCargarDemo = async () => {
@@ -110,6 +128,7 @@ export default function Aplicacion() {
         cargandoDemo={cargandoDemo}
         alCambiarRol={cambiarRol}
         alCargarDemoPuebla={manejarCargarDemo}
+        puedeCargarDemo={permisos.puedeEditar}
       />
 
       <div className="franja-mensajes">
