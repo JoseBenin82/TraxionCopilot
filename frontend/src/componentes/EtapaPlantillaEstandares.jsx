@@ -107,7 +107,7 @@ export default function EtapaPlantillaEstandares({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 2 — Plantilla de Estandares y Modo Social</h2>
+      <h2>Plantilla de estándares</h2>
       <p className="subtitulo-seccion">
         Las Reglas Duras (NOM-087, 0% sobrecupo, ISO 39001) permanecen bloqueadas. Selecciona
         Movilidad con Causa para activar optimizacion social de beneficiarios.

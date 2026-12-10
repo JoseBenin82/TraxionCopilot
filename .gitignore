@@ -12,3 +12,6 @@ __pycache__/
 node_modules/
 dist/
 *.log
+
+Initial_Context.md
+traza_sesion_codex.md

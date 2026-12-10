@@ -283,7 +283,8 @@ export async function publicarTaasApi(token, escenarioId, sistemasDestino) {
 }
 
 export async function consultarBitacoraApi(token, escenarioId = null) {
-  const consulta = escenarioId ? `?scenario_id=${escenarioId}&limit=100` : '?limit=100';
+  // 200 es el maximo que acepta el backend (rutas/gobernanza.py).
+  const consulta = escenarioId ? `?scenario_id=${escenarioId}&limit=200` : '?limit=200';
   const datos = await ejecutarPeticion({ ruta: `/audit-logs${consulta}`, token });
   return validarDatos(z.array(esquemaRegistroAuditoria), datos);
 }

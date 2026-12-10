@@ -36,7 +36,7 @@ export default function EtapaOptimizacionVrp({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 5 — Motor Determinista VRP y Validacion NOM-087</h2>
+      <h2>Enrutamiento y validación NOM-087</h2>
       <p className="subtitulo-seccion">
         Gate 3 (0% alucinacion matematica): Clustering geoespacial (scikit-learn) + CVRPTW (Google
         OR-Tools) + Validador bloqueante NOM-087/LFT + Deteccion de rutas EV (&lt; 120 km/dia).

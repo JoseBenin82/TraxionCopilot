@@ -188,7 +188,7 @@ export default function MapaRutasInteractivo({
 
   return (
     <section className="tarjeta" aria-label="Mapa interactivo Antes y Despues">
-      <h2>Mapa Geoespacial Interactivo (Antes vs. Despues)</h2>
+      <h2>Mapa de rutas: antes y después</h2>
       <p className="subtitulo-seccion">
         {permitirArrastreParadas
           ? 'Modo ajuste activo: arrastra cualquier parada numerada para revalidar radio de caminata, NOM-087 y zonas ISO 39001 en tiempo real.'

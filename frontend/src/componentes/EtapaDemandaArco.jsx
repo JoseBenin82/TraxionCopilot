@@ -40,7 +40,7 @@ export default function EtapaDemandaArco({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 1 — Ingesta y Anonimizacion de Demanda</h2>
+      <h2>Ingesta y anonimización de demanda</h2>
       <p className="subtitulo-seccion">
         Gate 1 (ARCO / ISO 27001): descarta automaticamente columnas PII (nombre, telefono, CURP),
         genera token_pasajero y proyecta al nodo vial mas cercano.

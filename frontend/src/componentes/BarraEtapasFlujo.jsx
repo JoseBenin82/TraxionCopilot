@@ -1,4 +1,5 @@
 import { ETAPAS_FLUJO } from '../constantes/catalogos.js';
+import Icono from './ui/Icono.jsx';
 
 export default function BarraEtapasFlujo({
   etapaActiva,
@@ -6,6 +7,7 @@ export default function BarraEtapasFlujo({
   resultadoDemanda,
   reglasIa,
   rutasOptimizadas,
+  etapasCompletadas,
   alSeleccionarEtapa,
 }) {
   const gate1Ok = Boolean(resultadoDemanda || (escenarioActivo?.total_passengers || 0) > 0);
@@ -30,18 +32,29 @@ export default function BarraEtapasFlujo({
   return (
     <nav className="barra-etapas" aria-label="Etapas del flujo operativo">
       <div className="lista-etapas">
-        {ETAPAS_FLUJO.map((etapa) => (
-          <button
-            key={etapa.id}
-            type="button"
-            className={`boton-etapa ${etapaActiva === etapa.id ? 'activa' : ''}`}
-            onClick={() => alSeleccionarEtapa(etapa.id)}
-          >
-            <span className="etapa-codigo">Etapa {etapa.id}</span>
-            <span className="etapa-titulo">{etapa.titulo}</span>
-            <span className="etapa-subtitulo">{etapa.subtitulo}</span>
-          </button>
-        ))}
+        {ETAPAS_FLUJO.map((etapa) => {
+          const completada = etapasCompletadas.has(etapa.id);
+          const activa = etapaActiva === etapa.id;
+          return (
+            <button
+              key={etapa.id}
+              type="button"
+              className={`boton-etapa ${completada ? 'completada' : 'pendiente'} ${activa ? 'activa' : ''}`}
+              aria-current={activa ? 'step' : undefined}
+              aria-label={`Etapa ${etapa.id}: ${etapa.titulo}, ${completada ? 'completada' : 'pendiente'}`}
+              title={etapa.subtitulo}
+              onClick={() => alSeleccionarEtapa(etapa.id)}
+            >
+              <Icono nombre={completada ? 'check' : etapa.icono} tamano={15} />
+              <span className="etapa-titulo">
+                {etapa.id}. {etapa.titulo}
+              </span>
+              <span className="etapa-detalle" aria-hidden="true">
+                <span className="etapa-subtitulo">{etapa.subtitulo}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="barra-gates">
@@ -49,9 +62,11 @@ export default function BarraEtapasFlujo({
           <span
             key={gate.id}
             className={`insignia-gate ${gate.cumplido ? 'aprobado' : 'bloqueado'}`}
+            title={gate.cumplido ? 'Cumplido' : 'Pendiente'}
           >
-            {gate.cumplido ? '[OK] ' : '[Pendiente] '}
+            <Icono nombre={gate.cumplido ? 'check-circle' : 'clock'} tamano={13} />
             {gate.texto}
+            <span className="texto-oculto">{gate.cumplido ? ' (cumplido)' : ' (pendiente)'}</span>
           </span>
         ))}
       </div>

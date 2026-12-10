@@ -38,14 +38,14 @@ export const ROLES_RBAC = [
 ];
 
 export const ETAPAS_FLUJO = [
-  { id: 1, titulo: 'Demanda y ARCO', subtitulo: 'Gate 1: PII Drop' },
-  { id: 2, titulo: 'Plantilla', subtitulo: 'Reglas duras y blandas' },
-  { id: 3, titulo: 'Auditoria As-Is', subtitulo: 'Score 0-100 actual' },
-  { id: 4, titulo: 'Copiloto IA', subtitulo: 'Gate 2: /parse-rules' },
-  { id: 5, titulo: 'Motor VRP', subtitulo: 'Gate 3: OR-Tools + NOM-087' },
-  { id: 6, titulo: 'Aprobacion HITL', subtitulo: 'Gate 4: Explicabilidad' },
-  { id: 7, titulo: 'Impacto y ASG', subtitulo: 'Balanced Scorecard' },
-  { id: 8, titulo: 'Exportacion TaaS', subtitulo: 'Gate 5: Ecosistema' },
+  { id: 1, icono: 'users', titulo: 'Demanda', subtitulo: 'PII Drop' },
+  { id: 2, icono: 'sliders', titulo: 'Plantilla', subtitulo: 'Reglas duras y blandas' },
+  { id: 3, icono: 'clipboard', titulo: 'Auditoria', subtitulo: 'Score 0-100' },
+  { id: 4, icono: 'message-square', titulo: 'Copiloto', subtitulo: 'Reglas en lenguaje natural' },
+  { id: 5, icono: 'navigation', titulo: 'Enrutamiento', subtitulo: 'OR-Tools + NOM-087' },
+  { id: 6, icono: 'check-square', titulo: 'Aprobación', subtitulo: 'Revisión humana' },
+  { id: 7, icono: 'bar-chart-2', titulo: 'Impacto', subtitulo: 'Balanced Scorecard' },
+  { id: 8, icono: 'share-2', titulo: 'Exportación', subtitulo: 'Publicación TaaS' },
 ];
 
 export const MOTIVOS_RECHAZO = [

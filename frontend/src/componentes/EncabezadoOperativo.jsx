@@ -1,30 +1,48 @@
 import { ENTORNO } from '../configuracion/entorno.js';
 import { ROLES_RBAC } from '../constantes/catalogos.js';
+import { CargadorEnLinea } from './ui/Cargador.jsx';
+import Icono from './ui/Icono.jsx';
+
+function PildoraSalud({ saludSistema }) {
+  if (!saludSistema) {
+    return (
+      <span className="pildora-salud" title="Conectando con la API">
+        <CargadorEnLinea tamano={11} />
+        Conectando...
+      </span>
+    );
+  }
+  const esSaludable = saludSistema.status === 'healthy';
+  const { database_postgis: postgis, solver_ortools: solver } = saludSistema.components;
+  return (
+    <span
+      className={`pildora-salud ${esSaludable ? '' : 'degradado'}`}
+      title={`PostGIS ${postgis} · Solver ${solver}`}
+    >
+      <span className="punto-estado" aria-hidden="true" />
+      API {esSaludable ? 'operativa' : 'degradada'}
+    </span>
+  );
+}
 
 export default function EncabezadoOperativo({
   sesion,
   saludSistema,
   rolSeleccionado,
   estaCargando,
-  mostrandoGobernanza,
+  cargandoDemo,
   alCambiarRol,
   alCargarDemoPuebla,
-  alAlternarGobernanza,
 }) {
-  const esSaludable = saludSistema?.status === 'healthy';
-  const etiquetaSalud = saludSistema
-    ? `API ${esSaludable ? 'Operativa' : 'Degradada'} · PostGIS ${saludSistema.components.database_postgis}`
-    : 'Conectando API...';
-
   return (
     <header className="encabezado-operativo">
       <div className="marca-bloque">
         <h1>TraxCopilot</h1>
-        <p>Estandarizador Inteligente de Rutas · Motor Determinista + Copiloto IA Explicable</p>
+        <p>Estandarizador inteligente de rutas</p>
       </div>
 
       <div className="controles-encabezado">
-        <span className={`pildora-salud ${esSaludable ? '' : 'degradado'}`}>{etiquetaSalud}</span>
+        <PildoraSalud saludSistema={saludSistema} />
 
         {ENTORNO.habilitarSelectorRolDemo && (
           <div className="selector-rol">
@@ -49,17 +67,10 @@ export default function EncabezadoOperativo({
           className="boton boton-esmeralda"
           onClick={alCargarDemoPuebla}
           disabled={estaCargando || !sesion}
+          aria-busy={cargandoDemo}
         >
+          {cargandoDemo ? <CargadorEnLinea /> : <Icono nombre="play-circle" />}
           Cargar Demo Puebla (300 pax)
-        </button>
-
-        <button
-          type="button"
-          className="boton boton-secundario"
-          onClick={alAlternarGobernanza}
-          disabled={estaCargando || !sesion}
-        >
-          {mostrandoGobernanza ? 'Volver al Flujo' : 'Gobernanza y KPIs'}
         </button>
       </div>
     </header>
