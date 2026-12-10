@@ -89,9 +89,15 @@ export default function Aplicacion() {
     },
   ];
 
-  const manejarCargarDemo = () => {
+  const [cargandoDemo, setCargandoDemo] = useState(false);
+  const manejarCargarDemo = async () => {
     tabStore.getState().seleccionar(TAB_TRAX_ROUTER);
-    flujo.cargarDemoPueblaCompleta();
+    setCargandoDemo(true);
+    try {
+      await flujo.cargarDemoPueblaCompleta();
+    } finally {
+      setCargandoDemo(false);
+    }
   };
 
   return (
@@ -101,6 +107,7 @@ export default function Aplicacion() {
         saludSistema={saludSistema}
         rolSeleccionado={rolSeleccionado}
         estaCargando={estaAutenticando || flujo.estaCargando}
+        cargandoDemo={cargandoDemo}
         alCambiarRol={cambiarRol}
         alCargarDemoPuebla={manejarCargarDemo}
       />

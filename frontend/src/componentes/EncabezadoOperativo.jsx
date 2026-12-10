@@ -30,6 +30,7 @@ export default function EncabezadoOperativo({
   saludSistema,
   rolSeleccionado,
   estaCargando,
+  cargandoDemo,
   alCambiarRol,
   alCargarDemoPuebla,
 }) {
@@ -66,9 +67,9 @@ export default function EncabezadoOperativo({
           className="boton boton-esmeralda"
           onClick={alCargarDemoPuebla}
           disabled={estaCargando || !sesion}
-          aria-busy={estaCargando}
+          aria-busy={cargandoDemo}
         >
-          {estaCargando ? <CargadorEnLinea /> : <Icono nombre="play-circle" />}
+          {cargandoDemo ? <CargadorEnLinea /> : <Icono nombre="play-circle" />}
           Cargar Demo Puebla (300 pax)
         </button>
       </div>
