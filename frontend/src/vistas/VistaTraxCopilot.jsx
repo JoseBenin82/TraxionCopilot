@@ -128,7 +128,9 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
 function EspacioOperativoPrincipal({ flujo, rolSeleccionado }) {
   if (flujo.etapaActiva <= 6) {
     return (
-      <div className="rejilla-operativa">
+      <div
+        className={`rejilla-operativa ${flujo.etapaActiva === 3 && flujo.auditoriaAsIs ? 'altura-del-mapa' : ''}`}
+      >
         <div key={flujo.etapaActiva} className="transicion-entrada">
           <ContenidoEtapaActiva flujo={flujo} rolActual={rolSeleccionado} />
         </div>

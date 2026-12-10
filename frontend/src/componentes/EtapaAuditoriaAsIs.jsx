@@ -20,7 +20,7 @@ export default function EtapaAuditoriaAsIs({
   };
 
   return (
-    <section className="tarjeta">
+    <section className="tarjeta tarjeta-auditoria">
       <h2>Auditoría de rutas actuales (opcional)</h2>
       <p className="subtitulo-seccion">
         Evalua rutas disenadas manualmente contra la plantilla activa y calcula el Score de
@@ -100,9 +100,16 @@ export default function EtapaAuditoriaAsIs({
                 </div>
               </div>
 
-              <h3>Hallazgos Georreferenciados</h3>
-              <div className="lista-elementos">
-                {auditoriaAsIs.findings.slice(0, 8).map((hallazgo) => (
+              <h3>Hallazgos georreferenciados ({auditoriaAsIs.findings.length})</h3>
+              {/* Una region con scroll debe poder enfocarse para desplazarla con el teclado. */}
+              <div
+                className="lista-elementos lista-hallazgos"
+                role="region"
+                aria-label="Hallazgos georreferenciados"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabIndex={0}
+              >
+                {auditoriaAsIs.findings.map((hallazgo) => (
                   <div
                     key={`${hallazgo.route_code}-${hallazgo.rule_violated}-${hallazgo.message}`}
                     className={`item-tarjeta ${
