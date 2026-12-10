@@ -1,0 +1,31 @@
+name: Notificar cambios al clon
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avisar al repositorio clonado
+        env:
+          TOKEN_CLON: ${{ secrets.TOKEN_CLON }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$TOKEN_CLON" ]]; then
+            echo '::error::Falta el secreto TOKEN_CLON en el repositorio original.'
+            exit 1
+          fi
+
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --url 'https://api.github.com/repos/Don-Riko/traxion-copilot-frontend/dispatches' \
+            --header 'Accept: application/vnd.github+json' \
+            --header "Authorization: Bearer $TOKEN_CLON" \
+            --data '{"event_type":"sincronizar_original"}'
