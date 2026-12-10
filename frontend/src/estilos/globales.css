@@ -43,8 +43,7 @@ body {
 }
 
 .encabezado-operativo {
-  background: linear-gradient(135deg, #0b140f 0%, #132a1c 100%);
-  border-bottom: 3px solid var(--verde-vibrante);
+  background: linear-gradient(135deg, var(--verde-profundo) 0%, var(--verde-fuerte) 100%);
   color: #ffffff;
   padding: 14px 24px;
   display: flex;
@@ -52,7 +51,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 16px rgba(21, 128, 61, 0.25);
 }
 
 .marca-bloque h1 {
@@ -64,7 +63,7 @@ body {
 .marca-bloque p {
   margin: 2px 0 0;
   font-size: 0.8rem;
-  color: #cbd5e1;
+  color: #dcfce7;
 }
 
 .controles-encabezado {
@@ -98,9 +97,9 @@ body {
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 600;
-  background: rgba(16, 185, 129, 0.22);
-  color: #a7f3d0;
-  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .pildora-salud.degradado {
@@ -1288,4 +1287,14 @@ body {
   .widget-chat-boton {
     transition: none;
   }
+}
+
+/* El boton del demo en el encabezado: blanco con texto verde para contrastar con el fondo */
+.encabezado-operativo .boton-esmeralda {
+  background: #ffffff;
+  color: var(--verde-profundo);
+}
+
+.encabezado-operativo .boton-esmeralda:hover:not(:disabled) {
+  background: #f0fdf4;
 }
