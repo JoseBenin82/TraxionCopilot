@@ -19,7 +19,7 @@ export default function EncabezadoOperativo({
   return (
     <header className="encabezado-operativo">
       <div className="marca-bloque">
-        <h1>TraxCopilot — LIPU by TRAXION</h1>
+        <h1>TraxCopilot</h1>
         <p>
           Estandarizador Inteligente de Rutas (MVP TRL 5) · Motor Determinista + Copiloto IA
           Explicable

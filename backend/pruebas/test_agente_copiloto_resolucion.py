@@ -1,0 +1,235 @@
+"""Pruebas AG-03: resolver registros incompletos (direccion, colonia o excluir).
+
+Nominatim se simula con httpx.MockTransport: ninguna prueba sale a internet.
+"""
+
+import logging
+from dataclasses import dataclass
+from uuid import UUID
+
+import httpx
+import pytest
+from aplicacion.adaptadores.geocodificacion import (
+    AdaptadorGeocodificacion,
+    FuenteGeocodificacion,
+)
+from aplicacion.errores import ErrorNoEncontrado, ErrorValidacionEntrada
+from aplicacion.esquemas.agente_copiloto import TipoRiesgo
+from aplicacion.esquemas.escenarios import EscenarioRespuesta
+from aplicacion.repositorios.repositorio_memoria import RepositorioMemoria
+from aplicacion.seguridad.privacidad import DetectorPrivacidadArco
+from aplicacion.servicios.agente_copiloto.resolucion_registros import (
+    ServicioResolucionRegistros,
+)
+from aplicacion.servicios.agente_copiloto.sesion_agente import AlmacenSesionesAgente
+from fastapi.testclient import TestClient
+from pruebas.conftest import obtener_encabezados_rol
+from pruebas.utilidades_agente import USUARIO_PLANEADOR
+from pruebas.utilidades_caso_chalco import cargar_padron_chalco, crear_escenario_chalco
+from pruebas.utilidades_geocodificacion import (
+    COORDENADA_CHALCO,
+    COORDENADA_MONTERREY,
+    USER_AGENT_PRUEBAS,
+    NominatimSimulado,
+    configuracion_geocodificacion_pruebas,
+    transporte_con_respuesta,
+    transporte_sin_red,
+)
+from pydantic import ValidationError
+
+DIRECCION_PRIVADA = "Calle Hidalgo 25, Chalco Centro"
+DIRECCION_SIN_COLONIA = "Calle Inexistente 999"
+
+
+@dataclass
+class EntornoResolucion:
+    servicio: ServicioResolucionRegistros
+    repositorio: RepositorioMemoria
+    escenario_id: UUID
+
+    def escenario(self) -> EscenarioRespuesta:
+        return self.repositorio.obtener_escenario(self.escenario_id)
+
+
+def _construir_entorno(
+    cliente_api: TestClient,
+    transporte: httpx.BaseTransport,
+) -> EntornoResolucion:
+    encabezados = obtener_encabezados_rol(cliente_api, "PLANEADOR", "planeador.cdmx")
+    escenario_id = crear_escenario_chalco(cliente_api, encabezados)
+    cargar_padron_chalco(cliente_api, encabezados, escenario_id)
+    contenedor = cliente_api.app.state.contenedor
+    servicio = ServicioResolucionRegistros(
+        repositorio=contenedor.repositorio,
+        detector_privacidad=DetectorPrivacidadArco(),
+        servicio_gobernanza=contenedor.servicio_gobernanza,
+        geocodificador=AdaptadorGeocodificacion(
+            configuracion_geocodificacion_pruebas(), transporte
+        ),
+        almacen_sesiones=AlmacenSesionesAgente(),
+    )
+    return EntornoResolucion(servicio, contenedor.repositorio, UUID(escenario_id))
+
+
+def _filas_pendientes(entorno: EntornoResolucion) -> list[int]:
+    return [p.numero_fila for p in entorno.servicio.listar_pendientes(entorno.escenario())]
+
+
+def test_ag03_nominatim_recibe_user_agent_y_devuelve_coordenada_exacta() -> None:
+    nominatim = NominatimSimulado([COORDENADA_CHALCO])
+    adaptador = AdaptadorGeocodificacion(
+        configuracion_geocodificacion_pruebas(), httpx.MockTransport(nominatim)
+    )
+
+    coordenada = adaptador.geocodificar_direccion(DIRECCION_PRIVADA)
+
+    assert coordenada is not None
+    assert (coordenada.latitud, coordenada.longitud) == (19.2655, -98.8960)
+    assert coordenada.fuente == FuenteGeocodificacion.NOMINATIM
+    assert not coordenada.es_aproximada
+    solicitud = nominatim.solicitudes[0]
+    assert solicitud.headers["User-Agent"] == USER_AGENT_PRUEBAS
+    assert solicitud.url.params["countrycodes"] == "mx"
+    assert solicitud.url.path == "/search"
+
+
+def test_ag03_sin_red_usa_respaldo_por_colonia_mencionada() -> None:
+    adaptador = AdaptadorGeocodificacion(
+        configuracion_geocodificacion_pruebas(), transporte_sin_red()
+    )
+
+    coordenada = adaptador.geocodificar_direccion(DIRECCION_PRIVADA)
+
+    assert coordenada is not None
+    assert coordenada.fuente == FuenteGeocodificacion.CATALOGO_COLONIAS
+    assert coordenada.es_aproximada
+
+
+@pytest.mark.parametrize(
+    "transporte",
+    [
+        transporte_sin_red(),
+        transporte_con_respuesta([]),
+        httpx.MockTransport(lambda _solicitud: httpx.Response(200, text="no es json")),
+        httpx.MockTransport(lambda _solicitud: httpx.Response(503)),
+    ],
+)
+def test_ag03_sin_resultado_ni_colonia_devuelve_none(transporte: httpx.BaseTransport) -> None:
+    adaptador = AdaptadorGeocodificacion(configuracion_geocodificacion_pruebas(), transporte)
+
+    assert adaptador.geocodificar_direccion(DIRECCION_SIN_COLONIA) is None
+
+
+def test_ag03_puerto_muerto_cae_al_respaldo_como_osrm() -> None:
+    adaptador = AdaptadorGeocodificacion(
+        configuracion_geocodificacion_pruebas("http://127.0.0.1:9")
+    )
+
+    coordenada = adaptador.geocodificar_direccion(DIRECCION_PRIVADA)
+
+    assert coordenada is not None
+    assert coordenada.fuente == FuenteGeocodificacion.CATALOGO_COLONIAS
+
+
+def test_ag03_configuracion_rechaza_protocolos_no_permitidos() -> None:
+    with pytest.raises(ValidationError):
+        configuracion_geocodificacion_pruebas("javascript:alert(1)")
+
+
+def test_ag03_usar_colonia_incorpora_pasajero_con_riesgo(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
+
+    resultado = entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
+
+    assert resultado.resuelto
+    assert resultado.bandera_riesgo is not None
+    assert resultado.bandera_riesgo.tipo == TipoRiesgo.UBICACION_APROXIMADA
+    assert len(entorno.repositorio.obtener_pasajeros_escenario(entorno.escenario_id)) == 50
+    assert entorno.escenario().total_pasajeros == 50
+    assert _filas_pendientes(entorno) == [52, 53]
+
+
+def test_ag03_usar_colonia_sin_colonia_de_referencia_se_rechaza(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
+
+    with pytest.raises(ErrorValidacionEntrada):
+        entorno.servicio.usar_colonia(entorno.escenario(), 52, USUARIO_PLANEADOR)
+    assert _filas_pendientes(entorno) == [51, 52, 53]
+
+
+def test_ag03_excluir_deja_el_registro_para_el_coordinador(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
+
+    resultado = entorno.servicio.excluir(entorno.escenario(), 53, USUARIO_PLANEADOR)
+
+    assert resultado.resuelto
+    assert _filas_pendientes(entorno) == [51, 52]
+    excluidos = entorno.servicio.listar_excluidos(entorno.escenario())
+    assert [registro.numero_fila for registro in excluidos] == [53]
+    assert len(entorno.repositorio.obtener_errores_demanda(entorno.escenario_id)) == 3
+    assert len(entorno.repositorio.obtener_pasajeros_escenario(entorno.escenario_id)) == 49
+
+
+def test_ag03_dar_direccion_guarda_solo_coordenadas(
+    cliente_api: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_con_respuesta([COORDENADA_CHALCO]))
+    caplog.set_level(logging.DEBUG)
+
+    resultado = entorno.servicio.dar_direccion(
+        entorno.escenario(), 52, DIRECCION_PRIVADA, USUARIO_PLANEADOR
+    )
+
+    assert resultado.resuelto
+    assert resultado.bandera_riesgo is None
+    assert _filas_pendientes(entorno) == [51, 53]
+    pasajeros = entorno.repositorio.obtener_pasajeros_escenario(entorno.escenario_id)
+    auditoria = entorno.repositorio.listar_registros_auditoria(entorno.escenario_id)
+    rastro = repr(pasajeros) + repr(auditoria) + repr(resultado) + caplog.text
+    assert "Hidalgo" not in rastro
+    assert any(r.detalles.get("origen") == "AGENTE_COPILOTO" for r in auditoria)
+
+
+def test_ag03_dar_direccion_sin_red_ni_colonia_no_modifica_demanda(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
+
+    resultado = entorno.servicio.dar_direccion(
+        entorno.escenario(), 52, DIRECCION_SIN_COLONIA, USUARIO_PLANEADOR
+    )
+
+    assert not resultado.resuelto
+    assert _filas_pendientes(entorno) == [51, 52, 53]
+    assert len(entorno.repositorio.obtener_pasajeros_escenario(entorno.escenario_id)) == 49
+
+
+def test_ag03_dar_direccion_fuera_del_poligono_se_rechaza(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_con_respuesta([COORDENADA_MONTERREY]))
+
+    resultado = entorno.servicio.dar_direccion(
+        entorno.escenario(), 52, DIRECCION_SIN_COLONIA, USUARIO_PLANEADOR
+    )
+
+    assert not resultado.resuelto
+    assert "120 km" in resultado.mensaje
+    assert _filas_pendientes(entorno) == [51, 52, 53]
+
+
+def test_ag03_fila_no_pendiente_se_rechaza(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
+    entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
+
+    with pytest.raises(ErrorNoEncontrado):
+        entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
+    with pytest.raises(ErrorNoEncontrado):
+        entorno.servicio.excluir(entorno.escenario(), 7, USUARIO_PLANEADOR)
+
+
+def test_ag03_tres_opciones_dejan_el_padron_sin_pendientes(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_con_respuesta([COORDENADA_CHALCO]))
+
+    entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
+    entorno.servicio.dar_direccion(entorno.escenario(), 52, DIRECCION_PRIVADA, USUARIO_PLANEADOR)
+    entorno.servicio.excluir(entorno.escenario(), 53, USUARIO_PLANEADOR)
+
+    assert _filas_pendientes(entorno) == []
+    assert entorno.escenario().total_pasajeros == 51

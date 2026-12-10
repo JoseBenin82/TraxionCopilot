@@ -1,0 +1,213 @@
+.panel-chat-copiloto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel-chat-copiloto h2 {
+  margin: 0;
+}
+
+.lista-mensajes-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 360px;
+  min-height: 160px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-tarjeta);
+  background: var(--fondo-pagina);
+}
+
+.burbuja-chat {
+  max-width: 85%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  white-space: pre-line;
+  line-height: 1.4;
+}
+
+.burbuja-chat.agente {
+  align-self: flex-start;
+  background: var(--fondo-tarjeta);
+  border: 1px solid var(--borde-suave);
+  color: var(--texto-principal);
+}
+
+.burbuja-chat.planeador {
+  align-self: flex-end;
+  background: var(--azul-acento);
+  color: #ffffff;
+}
+
+.indicador-escribiendo {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.punto-escribiendo {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--texto-secundario);
+  animation: rebote-escribiendo 1.2s infinite ease-in-out;
+}
+
+.punto-escribiendo:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.punto-escribiendo:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes rebote-escribiendo {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .punto-escribiendo {
+    animation: none;
+  }
+}
+
+.texto-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.semaforo-agente {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.luz-semaforo {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+}
+
+.luz-semaforo.verde {
+  background: var(--esmeralda);
+}
+
+.luz-semaforo.amarillo {
+  background: #f59e0b;
+}
+
+.luz-semaforo.rojo {
+  background: var(--rojo-alerta);
+}
+
+.lista-alertas-reglas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerta-regla {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.alerta-regla .luz-semaforo {
+  margin-top: 3px;
+}
+
+.alerta-regla.amarillo {
+  background: var(--ambar-claro);
+}
+
+.alerta-regla.rojo {
+  background: var(--rojo-claro);
+}
+
+.alerta-regla.verde {
+  background: var(--esmeralda-claro);
+}
+
+.opciones-agente {
+  flex-wrap: wrap;
+}
+
+.estado-registros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--texto-secundario);
+}
+
+.texto-privacidad {
+  width: 100%;
+  font-size: 0.78rem;
+}
+
+.formulario-chat {
+  display: flex;
+  gap: 8px;
+}
+
+.formulario-chat input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.resumen-caso .respuestas-jurado {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 8px 0;
+}
+
+.resumen-caso dt {
+  font-weight: 600;
+}
+
+.resumen-caso dd {
+  margin: 0;
+}
+
+.resumen-caso ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.texto-resumen {
+  margin: 4px 0 8px;
+  color: var(--texto-secundario);
+}
