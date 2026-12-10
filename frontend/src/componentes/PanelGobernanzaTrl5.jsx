@@ -1,4 +1,8 @@
+import { usePaginacion } from '../hooks/usePaginacion.js';
 import { formatearFechaHora, formatearPorcentaje } from '../utilidades/formateadores.js';
+import GruposKpi from './ui/GruposKpi.jsx';
+import Icono from './ui/Icono.jsx';
+import Paginador from './ui/Paginador.jsx';
 
 const CATEGORIAS_KPI = [
   {
@@ -54,23 +58,78 @@ const CATEGORIAS_KPI = [
   },
 ];
 
-function MetricasPorCategoria({ kpis }) {
+const obtenerFechaRegistro = (registro) => registro.timestamp;
+
+function CabeceraFechaOrdenable({ orden, alAlternar }) {
+  const ascendente = orden === 'asc';
   return (
-    <div className="grupos-kpi">
-      {CATEGORIAS_KPI.map((categoria) => (
-        <section key={categoria.id} className={`grupo-kpi categoria-${categoria.id}`}>
-          <h3 className="titulo-grupo-kpi">{categoria.titulo}</h3>
-          <div className="rejilla-metricas">
-            {categoria.metricas.map((metrica) => (
-              <div key={metrica.etiqueta} className="caja-metrica">
-                <span className="etiqueta">{metrica.etiqueta}</span>
-                <span className="valor">{metrica.valor(kpis)}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      ))}
-    </div>
+    <th aria-sort={ascendente ? 'ascending' : 'descending'}>
+      <button
+        type="button"
+        className="boton-orden"
+        onClick={alAlternar}
+        title={ascendente ? 'Orden ascendente' : 'Orden descendente'}
+      >
+        Fecha
+        <Icono nombre={ascendente ? 'arrow-up' : 'arrow-down'} tamano={14} />
+        <span className="texto-oculto">
+          {ascendente ? ', orden ascendente' : ', orden descendente'}. Pulsa para invertir.
+        </span>
+      </button>
+    </th>
+  );
+}
+
+function TablaBitacora({ registros }) {
+  const paginacion = usePaginacion(registros, obtenerFechaRegistro);
+  return (
+    <>
+      <table className="tabla-datos">
+        <thead>
+          <tr>
+            <CabeceraFechaOrdenable
+              orden={paginacion.orden}
+              alAlternar={paginacion.alternarOrden}
+            />
+            <th>Evento</th>
+            <th>Actor / Rol</th>
+            <th>PII Libre</th>
+            <th>Hash SHA-256</th>
+          </tr>
+        </thead>
+        <tbody>
+          {paginacion.visibles.map((registro) => (
+            <tr key={registro.audit_log_id}>
+              <td>{formatearFechaHora(registro.timestamp)}</td>
+              <td>
+                <strong>{registro.event_type}</strong>
+              </td>
+              <td>
+                {registro.actor_id} ({registro.actor_role})
+              </td>
+              <td>
+                <span
+                  className={`etiqueta-estado ${registro.pii_free_verified ? 'verde' : 'rojo'}`}
+                >
+                  {registro.pii_free_verified ? 'Verificado' : 'Alerta'}
+                </span>
+              </td>
+              <td>
+                <code>{registro.payload_hash_sha256.slice(0, 14)}...</code>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Paginador
+        idControl="paginador-bitacora"
+        total={paginacion.total}
+        pagina={paginacion.pagina}
+        tamanoPagina={paginacion.tamanoPagina}
+        alCambiarPagina={paginacion.cambiarPagina}
+        alCambiarTamano={paginacion.cambiarTamano}
+      />
+    </>
   );
 }
 
@@ -100,43 +159,10 @@ export default function PanelGobernanzaTrl5({
         </button>
       </div>
 
-      {kpisServicio && <MetricasPorCategoria kpis={kpisServicio} />}
+      {kpisServicio && <GruposKpi categorias={CATEGORIAS_KPI} datos={kpisServicio} />}
 
       <h3>Bitacora Auditable de Decisiones ({bitacoraAuditoria.length} eventos)</h3>
-      <table className="tabla-datos">
-        <thead>
-          <tr>
-            <th>Fecha</th>
-            <th>Evento</th>
-            <th>Actor / Rol</th>
-            <th>PII Libre</th>
-            <th>Hash SHA-256</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bitacoraAuditoria.map((registro) => (
-            <tr key={registro.audit_log_id}>
-              <td>{formatearFechaHora(registro.timestamp)}</td>
-              <td>
-                <strong>{registro.event_type}</strong>
-              </td>
-              <td>
-                {registro.actor_id} ({registro.actor_role})
-              </td>
-              <td>
-                <span
-                  className={`etiqueta-estado ${registro.pii_free_verified ? 'verde' : 'rojo'}`}
-                >
-                  {registro.pii_free_verified ? 'Verificado' : 'Alerta'}
-                </span>
-              </td>
-              <td>
-                <code>{registro.payload_hash_sha256.slice(0, 14)}...</code>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <TablaBitacora registros={bitacoraAuditoria} />
     </section>
   );
 }
