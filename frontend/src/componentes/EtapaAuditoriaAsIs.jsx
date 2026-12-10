@@ -1,6 +1,34 @@
 import { useState } from 'react';
+import GruposKpi from './ui/GruposKpi.jsx';
 import { RUTAS_AS_IS_DEMO_PUEBLA } from '../constantes/catalogos.js';
 import { formatearMonedaMxn, formatearPorcentaje } from '../utilidades/formateadores.js';
+
+const CATEGORIAS_KPI_AUDITORIA = [
+  {
+    id: 'operacion',
+    titulo: 'Operación y rentabilidad',
+    metricas: [
+      { etiqueta: 'Ocupación promedio', valor: (a) => formatearPorcentaje(a.avg_occupancy_pct) },
+      { etiqueta: 'Km totales / vacío', valor: (a) => `${a.total_km} / ${a.deadhead_km} km` },
+      {
+        etiqueta: 'Costo diario As-Is',
+        valor: (a) => formatearMonedaMxn(a.estimated_daily_cost_mxn),
+      },
+    ],
+  },
+  {
+    id: 'personas',
+    titulo: 'Personas y seguridad vial',
+    metricas: [
+      { etiqueta: 'Score de estandarización', valor: (a) => `${a.standardization_score} / 100` },
+      {
+        etiqueta: 'Cumplimiento NOM-087',
+        valor: (a) => formatearPorcentaje(a.nom087_compliance_pct),
+      },
+      { etiqueta: 'Hallazgos detectados', valor: (a) => a.findings.length },
+    ],
+  },
+];
 
 export default function EtapaAuditoriaAsIs({
   escenarioActivo,
@@ -65,40 +93,7 @@ export default function EtapaAuditoriaAsIs({
 
           {auditoriaAsIs && (
             <>
-              <div className="rejilla-metricas">
-                <div className="caja-metrica">
-                  <span className="etiqueta">Score Estandarizacion</span>
-                  <span className="valor">{auditoriaAsIs.standardization_score} / 100</span>
-                </div>
-                <div className="caja-metrica">
-                  <span className="etiqueta">Ocupacion promedio</span>
-                  <span className="valor">
-                    {formatearPorcentaje(auditoriaAsIs.avg_occupancy_pct)}
-                  </span>
-                </div>
-                <div className="caja-metrica">
-                  <span className="etiqueta">Km totales / vacio</span>
-                  <span className="valor">
-                    {auditoriaAsIs.total_km} / {auditoriaAsIs.deadhead_km} km
-                  </span>
-                </div>
-                <div className="caja-metrica">
-                  <span className="etiqueta">Costo diario As-Is</span>
-                  <span className="valor">
-                    {formatearMonedaMxn(auditoriaAsIs.estimated_daily_cost_mxn)}
-                  </span>
-                </div>
-                <div className="caja-metrica">
-                  <span className="etiqueta">Cumplimiento NOM-087</span>
-                  <span className="valor">
-                    {formatearPorcentaje(auditoriaAsIs.nom087_compliance_pct)}
-                  </span>
-                </div>
-                <div className="caja-metrica">
-                  <span className="etiqueta">Hallazgos detectados</span>
-                  <span className="valor">{auditoriaAsIs.findings.length}</span>
-                </div>
-              </div>
+              <GruposKpi categorias={CATEGORIAS_KPI_AUDITORIA} datos={auditoriaAsIs} columnas={3} />
 
               <h3>Hallazgos georreferenciados ({auditoriaAsIs.findings.length})</h3>
               {/* Una region con scroll debe poder enfocarse para desplazarla con el teclado. */}
