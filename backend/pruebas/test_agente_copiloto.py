@@ -46,6 +46,7 @@ CONTEXTO_COMPLETO = ContextoServicio(
     horas_entrada=("06:00",),
     asientos_disponibles=140,
     prioridad=PrioridadServicio.MENOS_COSTO,
+    registros_padron=52,
 )
 
 PENDIENTE_EJEMPLO = RegistroPendiente(numero_fila=51, motivo=MOTIVO_SIN_COORDENADAS)
@@ -141,6 +142,7 @@ def test_ag02_pregunta_primero_el_dato_faltante_mas_temprano() -> None:
         ({"horas_entrada": ()}, DatoServicio.HORA_ENTRADA),
         ({"asientos_disponibles": 0}, DatoServicio.FLOTA),
         ({"prioridad": None}, DatoServicio.PRIORIDAD),
+        ({"registros_padron": 0}, DatoServicio.PADRON),
     ],
 )
 def test_ag02_detecta_cada_dato_faltante(cambio: dict, dato_esperado: DatoServicio) -> None:
@@ -171,13 +173,13 @@ def test_ag02_no_repregunta_lo_que_ya_tiene_el_escenario_de_chalco(
     encabezados = obtener_encabezados_rol(cliente_api, "PLANEADOR", "planeador.cdmx")
     escenario_id = crear_escenario_chalco(cliente_api, encabezados)
 
-    contexto = construir_contexto_servicio(_obtener_escenario(cliente_api, escenario_id), None)
+    contexto = construir_contexto_servicio(_obtener_escenario(cliente_api, escenario_id), None, 52)
     assert contexto.horas_entrada == ("06:00",)
     assert contexto.asientos_disponibles == 4 * 15 + 2 * 40
     assert evaluar_estado_agente(contexto, []).dato_faltante == DatoServicio.PLANTILLA
 
     asignar_plantilla_industrial(cliente_api, encabezados, escenario_id)
-    contexto = construir_contexto_servicio(_obtener_escenario(cliente_api, escenario_id), None)
+    contexto = construir_contexto_servicio(_obtener_escenario(cliente_api, escenario_id), None, 52)
     assert evaluar_estado_agente(contexto, []).dato_faltante == DatoServicio.PRIORIDAD
 
 

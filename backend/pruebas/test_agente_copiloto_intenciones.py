@@ -105,6 +105,7 @@ def test_ag08_generaliza_a_frases_no_vistas(
         ("excluye la fila 52", IntencionPlaneador.EXCLUIR_REGISTRO),
         ("vive en calle Hidalgo 25", IntencionPlaneador.DAR_DIRECCION),
         ("entran a las 6:30 am", IntencionPlaneador.RESPONDER_DATO_SERVICIO),
+        ("TPL-IND-01", IntencionPlaneador.RESPONDER_DATO_SERVICIO),
     ],
 )
 def test_ag08_reglas_inequivocas_van_antes_que_la_red(

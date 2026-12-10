@@ -12,7 +12,6 @@ import httpx
 import pytest
 from aplicacion.adaptadores.geocodificacion import (
     AdaptadorGeocodificacion,
-    ConfiguracionGeocodificacion,
     FuenteGeocodificacion,
 )
 from aplicacion.dominio.enumeraciones import RolUsuario
@@ -29,14 +28,19 @@ from aplicacion.servicios.agente_copiloto.sesion_agente import AlmacenSesionesAg
 from fastapi.testclient import TestClient
 from pruebas.conftest import obtener_encabezados_rol
 from pruebas.utilidades_caso_chalco import cargar_padron_chalco, crear_escenario_chalco
+from pruebas.utilidades_geocodificacion import (
+    COORDENADA_CHALCO,
+    COORDENADA_MONTERREY,
+    USER_AGENT_PRUEBAS,
+    NominatimSimulado,
+    configuracion_geocodificacion_pruebas,
+    transporte_con_respuesta,
+    transporte_sin_red,
+)
 from pydantic import ValidationError
 
-URL_NOMINATIM_PRUEBAS = "http://nominatim.pruebas"
-USER_AGENT_PRUEBAS = "TraxCopilot-Pruebas/1.0"
 DIRECCION_PRIVADA = "Calle Hidalgo 25, Chalco Centro"
 DIRECCION_SIN_COLONIA = "Calle Inexistente 999"
-COORDENADA_CHALCO = {"lat": "19.2655", "lon": "-98.8960"}
-COORDENADA_MONTERREY = {"lat": "25.6866", "lon": "-100.3161"}
 USUARIO_PLANEADOR = UsuarioAutenticado(
     actor_id="planeador.cdmx",
     rol=RolUsuario.PLANEADOR,
@@ -54,26 +58,6 @@ class EntornoResolucion:
         return self.repositorio.obtener_escenario(self.escenario_id)
 
 
-def _configuracion(url: str = URL_NOMINATIM_PRUEBAS) -> ConfiguracionGeocodificacion:
-    return ConfiguracionGeocodificacion(
-        URL_NOMINATIM=url,
-        USER_AGENT_GEOCODIFICACION=USER_AGENT_PRUEBAS,
-        TIEMPO_ESPERA_GEOCODIFICACION_SEGUNDOS=1.0,
-    )
-
-
-def _transporte_con_respuesta(lugares: list[dict]) -> httpx.MockTransport:
-    return httpx.MockTransport(NominatimSimulado(lugares))
-
-
-def _transporte_sin_red() -> httpx.MockTransport:
-    return httpx.MockTransport(_lanzar_error_conexion)
-
-
-def _lanzar_error_conexion(solicitud: httpx.Request) -> httpx.Response:
-    raise httpx.ConnectError("sin red", request=solicitud)
-
-
 def _construir_entorno(
     cliente_api: TestClient,
     carpeta: Path,
@@ -87,7 +71,9 @@ def _construir_entorno(
         repositorio=contenedor.repositorio,
         detector_privacidad=DetectorPrivacidadArco(),
         servicio_gobernanza=contenedor.servicio_gobernanza,
-        geocodificador=AdaptadorGeocodificacion(_configuracion(), transporte),
+        geocodificador=AdaptadorGeocodificacion(
+            configuracion_geocodificacion_pruebas(), transporte
+        ),
         almacen_sesiones=AlmacenSesionesAgente(),
     )
     return EntornoResolucion(servicio, contenedor.repositorio, UUID(escenario_id))
@@ -97,19 +83,11 @@ def _filas_pendientes(entorno: EntornoResolucion) -> list[int]:
     return [p.numero_fila for p in entorno.servicio.listar_pendientes(entorno.escenario())]
 
 
-class NominatimSimulado:
-    def __init__(self, lugares: list[dict]) -> None:
-        self.solicitudes: list[httpx.Request] = []
-        self._lugares = lugares
-
-    def __call__(self, solicitud: httpx.Request) -> httpx.Response:
-        self.solicitudes.append(solicitud)
-        return httpx.Response(200, json=self._lugares)
-
-
 def test_ag03_nominatim_recibe_user_agent_y_devuelve_coordenada_exacta() -> None:
     nominatim = NominatimSimulado([COORDENADA_CHALCO])
-    adaptador = AdaptadorGeocodificacion(_configuracion(), httpx.MockTransport(nominatim))
+    adaptador = AdaptadorGeocodificacion(
+        configuracion_geocodificacion_pruebas(), httpx.MockTransport(nominatim)
+    )
 
     coordenada = adaptador.geocodificar_direccion(DIRECCION_PRIVADA)
 
@@ -124,7 +102,9 @@ def test_ag03_nominatim_recibe_user_agent_y_devuelve_coordenada_exacta() -> None
 
 
 def test_ag03_sin_red_usa_respaldo_por_colonia_mencionada() -> None:
-    adaptador = AdaptadorGeocodificacion(_configuracion(), _transporte_sin_red())
+    adaptador = AdaptadorGeocodificacion(
+        configuracion_geocodificacion_pruebas(), transporte_sin_red()
+    )
 
     coordenada = adaptador.geocodificar_direccion(DIRECCION_PRIVADA)
 
@@ -136,20 +116,22 @@ def test_ag03_sin_red_usa_respaldo_por_colonia_mencionada() -> None:
 @pytest.mark.parametrize(
     "transporte",
     [
-        _transporte_sin_red(),
-        _transporte_con_respuesta([]),
+        transporte_sin_red(),
+        transporte_con_respuesta([]),
         httpx.MockTransport(lambda _solicitud: httpx.Response(200, text="no es json")),
         httpx.MockTransport(lambda _solicitud: httpx.Response(503)),
     ],
 )
 def test_ag03_sin_resultado_ni_colonia_devuelve_none(transporte: httpx.BaseTransport) -> None:
-    adaptador = AdaptadorGeocodificacion(_configuracion(), transporte)
+    adaptador = AdaptadorGeocodificacion(configuracion_geocodificacion_pruebas(), transporte)
 
     assert adaptador.geocodificar_direccion(DIRECCION_SIN_COLONIA) is None
 
 
 def test_ag03_puerto_muerto_cae_al_respaldo_como_osrm() -> None:
-    adaptador = AdaptadorGeocodificacion(_configuracion("http://127.0.0.1:9"))
+    adaptador = AdaptadorGeocodificacion(
+        configuracion_geocodificacion_pruebas("http://127.0.0.1:9")
+    )
 
     coordenada = adaptador.geocodificar_direccion(DIRECCION_PRIVADA)
 
@@ -159,13 +141,13 @@ def test_ag03_puerto_muerto_cae_al_respaldo_como_osrm() -> None:
 
 def test_ag03_configuracion_rechaza_protocolos_no_permitidos() -> None:
     with pytest.raises(ValidationError):
-        _configuracion("javascript:alert(1)")
+        configuracion_geocodificacion_pruebas("javascript:alert(1)")
 
 
 def test_ag03_usar_colonia_incorpora_pasajero_con_riesgo(
     cliente_api: TestClient, tmp_path: Path
 ) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, _transporte_sin_red())
+    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
 
     resultado = entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
 
@@ -180,7 +162,7 @@ def test_ag03_usar_colonia_incorpora_pasajero_con_riesgo(
 def test_ag03_usar_colonia_sin_colonia_de_referencia_se_rechaza(
     cliente_api: TestClient, tmp_path: Path
 ) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, _transporte_sin_red())
+    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
 
     with pytest.raises(ErrorValidacionEntrada):
         entorno.servicio.usar_colonia(entorno.escenario(), 52, USUARIO_PLANEADOR)
@@ -190,7 +172,7 @@ def test_ag03_usar_colonia_sin_colonia_de_referencia_se_rechaza(
 def test_ag03_excluir_deja_el_registro_para_el_coordinador(
     cliente_api: TestClient, tmp_path: Path
 ) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, _transporte_sin_red())
+    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
 
     resultado = entorno.servicio.excluir(entorno.escenario(), 53, USUARIO_PLANEADOR)
 
@@ -206,7 +188,7 @@ def test_ag03_dar_direccion_guarda_solo_coordenadas(
     cliente_api: TestClient, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     entorno = _construir_entorno(
-        cliente_api, tmp_path, _transporte_con_respuesta([COORDENADA_CHALCO])
+        cliente_api, tmp_path, transporte_con_respuesta([COORDENADA_CHALCO])
     )
     caplog.set_level(logging.DEBUG)
 
@@ -227,7 +209,7 @@ def test_ag03_dar_direccion_guarda_solo_coordenadas(
 def test_ag03_dar_direccion_sin_red_ni_colonia_no_modifica_demanda(
     cliente_api: TestClient, tmp_path: Path
 ) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, _transporte_sin_red())
+    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
 
     resultado = entorno.servicio.dar_direccion(
         entorno.escenario(), 52, DIRECCION_SIN_COLONIA, USUARIO_PLANEADOR
@@ -242,7 +224,7 @@ def test_ag03_dar_direccion_fuera_del_poligono_se_rechaza(
     cliente_api: TestClient, tmp_path: Path
 ) -> None:
     entorno = _construir_entorno(
-        cliente_api, tmp_path, _transporte_con_respuesta([COORDENADA_MONTERREY])
+        cliente_api, tmp_path, transporte_con_respuesta([COORDENADA_MONTERREY])
     )
 
     resultado = entorno.servicio.dar_direccion(
@@ -255,7 +237,7 @@ def test_ag03_dar_direccion_fuera_del_poligono_se_rechaza(
 
 
 def test_ag03_fila_no_pendiente_se_rechaza(cliente_api: TestClient, tmp_path: Path) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, _transporte_sin_red())
+    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
     entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
 
     with pytest.raises(ErrorNoEncontrado):
@@ -268,7 +250,7 @@ def test_ag03_tres_opciones_dejan_el_padron_sin_pendientes(
     cliente_api: TestClient, tmp_path: Path
 ) -> None:
     entorno = _construir_entorno(
-        cliente_api, tmp_path, _transporte_con_respuesta([COORDENADA_CHALCO])
+        cliente_api, tmp_path, transporte_con_respuesta([COORDENADA_CHALCO])
     )
 
     entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
