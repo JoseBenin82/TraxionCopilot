@@ -2,7 +2,8 @@
 
 **Proyecto:** TraxCopilot · Bécalos Fundación Traxión Tech Challenge (DEV.F), Eje 1
 **Módulo:** Agente Copiloto conversacional + Caso Traxión (Chalco → Cuautitlán Izcalli, 52 colaboradores)
-**Autora del módulo:** Andrea (rama `feature/agente-copiloto`, PR #1 a `master`)
+**Autora del módulo:** Andrea Robles Hernández (rama `feature/agente-copiloto`, PR #1 a `master`)
+**Equipo:** Andrea Robles Hernández, José Julio Rodríguez Benito (dueño del repositorio) y Ricardo Joel Aguilar Mejía
 **Herramienta de IA:** Claude Code (modelo Claude Opus 5.5) dentro de VS Code
 **Fecha:** 9 de diciembre de 2026
 
