@@ -29,7 +29,7 @@ export default function EtapaExportacionTaas({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 8 — Exportacion y Publicacion TaaS</h2>
+      <h2>Exportación y publicación</h2>
       <p className="subtitulo-seccion">
         Gate 5: la exportacion y publicacion hacia ETA App, Schools App, Bustracker y SIGI exige
         escenario en estado APROBADO y 0 alertas NOM-087.

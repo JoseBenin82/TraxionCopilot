@@ -14,7 +14,7 @@ export default function EtapaTableroImpacto({
   if (!tableroImpacto) {
     return (
       <section className="tarjeta">
-        <h2>Etapa 7 — Tablero de Impacto Financiero, Operativo y ASG</h2>
+        <h2>Tablero de impacto</h2>
         <p className="subtitulo-seccion">
           Ejecuta primero la optimizacion determinista (Etapa 5) para consolidar el Balanced
           Scorecard Antes vs. Despues.
@@ -41,7 +41,7 @@ export default function EtapaTableroImpacto({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 7 — Tablero Balanced Scorecard TRAXION (Antes vs. Despues)</h2>
+      <h2>Balanced Scorecard: antes y después</h2>
       <p className="subtitulo-seccion">
         Comparativa contra {tableroImpacto.comparison_baseline_type}. Separa ahorro marginal en
         combustible del ahorro total cuando se reducen unidades activas.
