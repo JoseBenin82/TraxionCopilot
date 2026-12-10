@@ -72,7 +72,7 @@ export default function EtapaAprobacionHitl({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 6 — Explicabilidad IA y Aprobacion Human-in-the-Loop (CU-06)</h2>
+      <h2>Etapa 6 — Explicabilidad IA y Aprobacion Human-in-the-Loop</h2>
       <p className="subtitulo-seccion">
         Gate 4: revisa la justificacion en espanol (/explain-route, sin PII), arrastra paradas en el
         mapa si requieres ajuste manual y registra Aprobar o Rechazar + Motivo para elevar la

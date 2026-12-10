@@ -37,9 +37,7 @@ export default function BarraEtapasFlujo({
             className={`boton-etapa ${etapaActiva === etapa.id ? 'activa' : ''}`}
             onClick={() => alSeleccionarEtapa(etapa.id)}
           >
-            <span className="etapa-codigo">
-              {etapa.id}. {etapa.codigo}
-            </span>
+            <span className="etapa-codigo">Etapa {etapa.id}</span>
             <span className="etapa-titulo">{etapa.titulo}</span>
             <span className="etapa-subtitulo">{etapa.subtitulo}</span>
           </button>

@@ -20,10 +20,7 @@ export default function EncabezadoOperativo({
     <header className="encabezado-operativo">
       <div className="marca-bloque">
         <h1>TraxCopilot</h1>
-        <p>
-          Estandarizador Inteligente de Rutas (MVP TRL 5) · Motor Determinista + Copiloto IA
-          Explicable
-        </p>
+        <p>Estandarizador Inteligente de Rutas · Motor Determinista + Copiloto IA Explicable</p>
       </div>
 
       <div className="controles-encabezado">
@@ -62,7 +59,7 @@ export default function EncabezadoOperativo({
           onClick={alAlternarGobernanza}
           disabled={estaCargando || !sesion}
         >
-          {mostrandoGobernanza ? 'Volver al Flujo' : 'Gobernanza y KPIs TRL 5'}
+          {mostrandoGobernanza ? 'Volver al Flujo' : 'Gobernanza y KPIs'}
         </button>
       </div>
     </header>
