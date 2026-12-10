@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import EncabezadoOperativo from './componentes/EncabezadoOperativo.jsx';
+import Icono from './componentes/ui/Icono.jsx';
 import TabTemplate from './componentes/tabs/TabTemplate.jsx';
 import { crearTabStore, useTabStore } from './componentes/tabs/TabStore.js';
 import { leerTabDeHash, sincronizarTabConHash } from './componentes/tabs/sincronizarHash.js';
@@ -17,22 +18,35 @@ function MensajesOperativos({ errorSesion, errorOperativo, notificacion, alLimpi
     <>
       {errorSesion && (
         <div className="banner-mensaje error" role="alert">
+          <Icono nombre="alert-triangle" tamano={18} />
           <span>{errorSesion}</span>
         </div>
       )}
       {errorOperativo && (
         <div className="banner-mensaje error" role="alert">
+          <Icono nombre="alert-triangle" tamano={18} />
           <span>{errorOperativo.mensaje}</span>
-          <button type="button" className="boton boton-secundario" onClick={alLimpiar}>
-            Cerrar
+          <button
+            type="button"
+            className="boton-icono"
+            onClick={alLimpiar}
+            aria-label="Cerrar mensaje"
+          >
+            <Icono nombre="x" />
           </button>
         </div>
       )}
       {notificacion && (
         <div className="banner-mensaje exito" role="status">
+          <Icono nombre="check-circle" tamano={18} />
           <span>{notificacion.mensaje}</span>
-          <button type="button" className="boton boton-secundario" onClick={alLimpiar}>
-            Cerrar
+          <button
+            type="button"
+            className="boton-icono"
+            onClick={alLimpiar}
+            aria-label="Cerrar mensaje"
+          >
+            <Icono nombre="x" />
           </button>
         </div>
       )}
@@ -62,6 +76,7 @@ export default function Aplicacion() {
     {
       id: TAB_TRAX_ROUTER,
       etiqueta: 'Trax Router',
+      icono: 'compass',
       render: () => (
         <VistaTraxCopilot flujo={flujo} rolSeleccionado={rolSeleccionado} token={sesion?.token} />
       ),
@@ -69,6 +84,7 @@ export default function Aplicacion() {
     {
       id: TAB_MONITOR,
       etiqueta: 'Monitor',
+      icono: 'activity',
       render: () => <VistaGobernanzaTrl5 flujo={flujo} />,
     },
   ];

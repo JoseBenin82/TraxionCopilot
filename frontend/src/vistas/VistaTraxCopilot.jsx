@@ -9,6 +9,8 @@ import EtapaExportacionTaas from '../componentes/EtapaExportacionTaas.jsx';
 import EtapaOptimizacionVrp from '../componentes/EtapaOptimizacionVrp.jsx';
 import EtapaPlantillaEstandares from '../componentes/EtapaPlantillaEstandares.jsx';
 import PanelChatCopiloto from '../componentes/PanelChatCopiloto.jsx';
+import { BarraProgreso } from '../componentes/ui/Cargador.jsx';
+import { EsqueletoMapa, EsqueletoTablero } from '../componentes/ui/Esqueletos.jsx';
 
 const MapaRutasInteractivo = lazy(() => import('../componentes/MapaRutasInteractivo.jsx'));
 const EtapaTableroImpacto = lazy(() => import('../componentes/EtapaTableroImpacto.jsx'));
@@ -100,7 +102,7 @@ function ContenidoEtapaActiva({ flujo, rolActual }) {
   }
   if (etapa === 7) {
     return (
-      <Suspense fallback={<div className="tarjeta">Cargando tablero de impacto...</div>}>
+      <Suspense fallback={<EsqueletoTablero />}>
         <EtapaTableroImpacto
           tableroImpacto={flujo.tableroImpacto}
           estaCargando={flujo.estaCargando}
@@ -127,8 +129,10 @@ function EspacioOperativoPrincipal({ flujo, rolSeleccionado }) {
   if (flujo.etapaActiva <= 6) {
     return (
       <div className="rejilla-operativa">
-        <ContenidoEtapaActiva flujo={flujo} rolActual={rolSeleccionado} />
-        <Suspense fallback={<div className="tarjeta">Cargando mapa geoespacial...</div>}>
+        <div key={flujo.etapaActiva} className="transicion-entrada">
+          <ContenidoEtapaActiva flujo={flujo} rolActual={rolSeleccionado} />
+        </div>
+        <Suspense fallback={<EsqueletoMapa />}>
           <MapaRutasInteractivo
             escenarioActivo={flujo.escenarioActivo}
             resultadoDemanda={flujo.resultadoDemanda}
@@ -141,7 +145,11 @@ function EspacioOperativoPrincipal({ flujo, rolSeleccionado }) {
       </div>
     );
   }
-  return <ContenidoEtapaActiva flujo={flujo} rolActual={rolSeleccionado} />;
+  return (
+    <div key={flujo.etapaActiva} className="transicion-entrada">
+      <ContenidoEtapaActiva flujo={flujo} rolActual={rolSeleccionado} />
+    </div>
+  );
 }
 
 /** Vista 1 (Trax Router): flujo operativo TraxCopilot, etapas 1 a 8. */
@@ -157,7 +165,8 @@ export default function VistaTraxCopilot({ flujo, rolSeleccionado, token }) {
         etapasCompletadas={calcularEtapasCompletadas(flujo)}
         alSeleccionarEtapa={flujo.setEtapaActiva}
       />
-      <main className="area-trabajo">
+      <BarraProgreso activa={flujo.estaCargando} />
+      <main className="area-trabajo" aria-busy={flujo.estaCargando}>
         <EspacioOperativoPrincipal flujo={flujo} rolSeleccionado={rolSeleccionado} />
         <PanelChatCopiloto token={token} escenarioActivo={flujo.escenarioActivo} />
       </main>

@@ -4,7 +4,8 @@
 export default function TabViewport({ tab }) {
   return (
     <div
-      className="tab-viewport"
+      key={tab.id}
+      className="tab-viewport transicion-entrada"
       role="tabpanel"
       id={`panel-${tab.id}`}
       aria-labelledby={`tab-${tab.id}`}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useChatCopiloto } from '../hooks/useChatCopiloto.js';
 import { ACCIONES_AGENTE } from '../servicios/esquemasAgenteCopiloto.js';
+import { CargadorPuntos } from './ui/Cargador.jsx';
+import Icono from './ui/Icono.jsx';
 import '../estilos/chatCopiloto.css';
 
 const TEXTO_SEMAFORO = Object.freeze({
@@ -82,9 +84,7 @@ function ListaMensajes({ mensajes, estaEscribiendo }) {
       ))}
       {estaEscribiendo && (
         <p className="burbuja-chat agente indicador-escribiendo">
-          <span className="punto-escribiendo" />
-          <span className="punto-escribiendo" />
-          <span className="punto-escribiendo" />
+          <CargadorPuntos />
           <span className="texto-oculto">El agente está escribiendo</span>
         </p>
       )}
@@ -265,6 +265,7 @@ function FormularioChat({ filaDireccion, deshabilitado, alEnviar, alCancelarDire
         onChange={(evento) => setTexto(evento.target.value)}
       />
       <button type="submit" className="boton boton-primario" disabled={deshabilitado}>
+        <Icono nombre="send" />
         Enviar
       </button>
       {filaDireccion && (
@@ -322,7 +323,7 @@ export default function PanelChatCopiloto({ token, escenarioActivo }) {
   return (
     <section className="tarjeta panel-chat-copiloto">
       <div className="cabecera-item">
-        <h2>Agente Copiloto conversacional</h2>
+        <h2>Agente copiloto</h2>
         <button
           type="button"
           className="boton boton-secundario"

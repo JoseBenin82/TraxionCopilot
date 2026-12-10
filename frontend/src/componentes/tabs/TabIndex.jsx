@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import Icono from '../ui/Icono.jsx';
 
 const TECLAS_NAVEGACION = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
 
@@ -49,6 +50,7 @@ export default function TabIndex({ tabs, idActiva, alSeleccionar, etiqueta }) {
             onClick={() => alSeleccionar(tab.id)}
             onKeyDown={(evento) => manejarTeclado(evento, indice)}
           >
+            {tab.icono && <Icono nombre={tab.icono} tamano={16} />}
             {tab.etiqueta}
           </button>
         );

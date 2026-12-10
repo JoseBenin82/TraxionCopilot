@@ -1,4 +1,5 @@
 import { ETAPAS_FLUJO } from '../constantes/catalogos.js';
+import Icono from './ui/Icono.jsx';
 
 export default function BarraEtapasFlujo({
   etapaActiva,
@@ -44,6 +45,7 @@ export default function BarraEtapasFlujo({
               title={etapa.subtitulo}
               onClick={() => alSeleccionarEtapa(etapa.id)}
             >
+              <Icono nombre={completada ? 'check' : etapa.icono} tamano={15} />
               <span className="etapa-titulo">
                 {etapa.id}. {etapa.titulo}
               </span>
@@ -60,9 +62,11 @@ export default function BarraEtapasFlujo({
           <span
             key={gate.id}
             className={`insignia-gate ${gate.cumplido ? 'aprobado' : 'bloqueado'}`}
+            title={gate.cumplido ? 'Cumplido' : 'Pendiente'}
           >
-            {gate.cumplido ? '[OK] ' : '[Pendiente] '}
+            <Icono nombre={gate.cumplido ? 'check-circle' : 'clock'} tamano={13} />
             {gate.texto}
+            <span className="texto-oculto">{gate.cumplido ? ' (cumplido)' : ' (pendiente)'}</span>
           </span>
         ))}
       </div>

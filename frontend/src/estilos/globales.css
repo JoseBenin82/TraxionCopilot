@@ -647,3 +647,251 @@ body {
   flex-direction: column;
   gap: 10px;
 }
+
+/* ===== Iconos ===== */
+.icono {
+  display: inline-block;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+.texto-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tab-boton,
+.insignia-gate,
+.pildora-salud,
+.banner-mensaje {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.banner-mensaje {
+  display: flex;
+}
+
+.banner-mensaje {
+  justify-content: flex-start;
+}
+
+.banner-mensaje > span:not(.icono) {
+  flex: 1;
+  text-align: left;
+}
+
+.boton-etapa .icono {
+  margin-right: 6px;
+  opacity: 0.85;
+}
+
+.lista-etapas {
+  gap: 6px;
+}
+
+.boton-etapa {
+  padding: 7px 12px;
+}
+
+.etapa-titulo {
+  font-size: 0.84rem;
+}
+
+.etapa-subtitulo {
+  font-size: 0.7rem;
+}
+
+.boton-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.boton-icono:hover {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.boton-icono:focus-visible {
+  outline: 2px solid var(--azul-acento);
+  outline-offset: 1px;
+}
+
+/* ===== Estado de conexion ===== */
+.punto-estado {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+  animation: pulso-estado 2.4s ease-out infinite;
+}
+
+.pildora-salud.degradado .punto-estado {
+  background: #fbbf24;
+  animation: none;
+}
+
+@keyframes pulso-estado {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+/* ===== Barra de progreso indeterminada ===== */
+.barra-progreso {
+  position: relative;
+  height: 3px;
+  overflow: hidden;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.barra-progreso.activa {
+  opacity: 1;
+  background: rgba(29, 78, 216, 0.12);
+}
+
+.barra-progreso.activa::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 35%;
+  background: var(--azul-acento);
+  border-radius: 3px;
+  animation: progreso-indeterminado 1.3s ease-in-out infinite;
+}
+
+@keyframes progreso-indeterminado {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.area-trabajo[aria-busy='true'] .tarjeta {
+  transition: opacity 0.2s ease;
+  opacity: 0.85;
+}
+
+/* ===== Transiciones de entrada ===== */
+.transicion-entrada {
+  animation: entrada-suave 0.28s ease-out both;
+}
+
+@keyframes entrada-suave {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.banner-mensaje {
+  animation: entrada-banner 0.25s ease-out both;
+}
+
+@keyframes entrada-banner {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.boton {
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.1s ease,
+    box-shadow 0.15s ease;
+}
+
+.boton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.boton[aria-busy='true'] {
+  cursor: progress;
+}
+
+.tarjeta,
+.caja-metrica {
+  transition:
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.caja-metrica:hover {
+  border-color: #c7d3e3;
+  box-shadow: 0 2px 8px rgba(11, 31, 58, 0.06);
+}
+
+/* ===== Menos saturacion de texto ===== */
+/* Las descripciones largas se resumen en una linea y se despliegan al interactuar con la tarjeta. */
+.subtitulo-seccion {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  color: #64748b;
+  transition: color 0.2s ease;
+}
+
+.tarjeta:hover .subtitulo-seccion,
+.tarjeta:focus-within .subtitulo-seccion {
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  color: var(--texto-secundario);
+}
+
+.tarjeta h2 {
+  letter-spacing: -0.01em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transicion-entrada,
+  .banner-mensaje,
+  .punto-estado,
+  .barra-progreso.activa::after {
+    animation: none;
+  }
+
+  .boton:active:not(:disabled) {
+    transform: none;
+  }
+}
