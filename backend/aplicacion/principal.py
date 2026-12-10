@@ -10,6 +10,7 @@ from aplicacion.configuracion import ConfiguracionAplicacion, obtener_configurac
 from aplicacion.dependencias import construir_contenedor
 from aplicacion.errores import ErrorDominio, ErrorInfactibilidad
 from aplicacion.repositorios.interfaz import RepositorioTraxCopilot
+from aplicacion.rutas.agente_copiloto import enrutador_agente_copiloto
 from aplicacion.rutas.auditoria import enrutador_auditoria
 from aplicacion.rutas.autenticacion import enrutador_autenticacion
 from aplicacion.rutas.copiloto_ia import enrutador_copiloto_ia
@@ -127,6 +128,7 @@ def crear_aplicacion(
         enrutador_optimizacion,
         enrutador_impacto_exportacion,
         enrutador_gobernanza,
+        enrutador_agente_copiloto,
     ):
         aplicacion.include_router(enrutador, prefix=PREFIJO_API_V1)
     return aplicacion
