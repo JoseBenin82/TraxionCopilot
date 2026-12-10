@@ -33,6 +33,7 @@ export default function EncabezadoOperativo({
   cargandoDemo,
   alCambiarRol,
   alCargarDemoPuebla,
+  puedeCargarDemo = true,
 }) {
   return (
     <header className="encabezado-operativo">
@@ -46,7 +47,7 @@ export default function EncabezadoOperativo({
 
         {ENTORNO.habilitarSelectorRolDemo && (
           <div className="selector-rol">
-            <label htmlFor="selector-rol-rbac">Rol RBAC:</label>
+            <label htmlFor="selector-rol-rbac">Rol:</label>
             <select
               id="selector-rol-rbac"
               value={rolSeleccionado}
@@ -62,16 +63,18 @@ export default function EncabezadoOperativo({
           </div>
         )}
 
-        <button
-          type="button"
-          className="boton boton-esmeralda"
-          onClick={alCargarDemoPuebla}
-          disabled={estaCargando || !sesion}
-          aria-busy={cargandoDemo}
-        >
-          {cargandoDemo ? <CargadorEnLinea /> : <Icono nombre="play-circle" />}
-          Cargar Demo Puebla (300 pax)
-        </button>
+        {puedeCargarDemo && (
+          <button
+            type="button"
+            className="boton boton-esmeralda"
+            onClick={alCargarDemoPuebla}
+            disabled={estaCargando || !sesion}
+            aria-busy={cargandoDemo}
+          >
+            {cargandoDemo ? <CargadorEnLinea /> : <Icono nombre="play-circle" />}
+            Cargar Demo Puebla (300 pax)
+          </button>
+        )}
       </div>
     </header>
   );

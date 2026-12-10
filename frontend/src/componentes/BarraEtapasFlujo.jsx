@@ -1,4 +1,4 @@
-import { ETAPAS_FLUJO } from '../constantes/catalogos.js';
+import { etapasVisiblesRol } from '../constantes/permisosRol.js';
 import Icono from './ui/Icono.jsx';
 
 export default function BarraEtapasFlujo({
@@ -9,6 +9,7 @@ export default function BarraEtapasFlujo({
   rutasOptimizadas,
   etapasCompletadas,
   alSeleccionarEtapa,
+  rolActual,
 }) {
   const gate1Ok = Boolean(resultadoDemanda || (escenarioActivo?.total_passengers || 0) > 0);
   const gate2Ok = reglasIa.every(
@@ -32,7 +33,7 @@ export default function BarraEtapasFlujo({
   return (
     <nav className="barra-etapas" aria-label="Etapas del flujo operativo">
       <div className="lista-etapas">
-        {ETAPAS_FLUJO.map((etapa) => {
+        {etapasVisiblesRol(rolActual).map((etapa) => {
           const completada = etapasCompletadas.has(etapa.id);
           const activa = etapaActiva === etapa.id;
           return (
