@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from threading import Lock
 from uuid import UUID
 
@@ -9,12 +10,20 @@ from aplicacion.adaptadores.geocodificacion import (
 )
 from aplicacion.dependencias import ContenedorServicios, obtener_contenedor
 from aplicacion.dominio.enumeraciones import RolUsuario
-from aplicacion.esquemas.agente_copiloto import RespuestaChatAgente, SolicitudChatAgente
+from aplicacion.esquemas.agente_copiloto import (
+    RespuestaCasoTraxion,
+    RespuestaChatAgente,
+    SolicitudChatAgente,
+)
 from aplicacion.seguridad.autenticacion import UsuarioAutenticado, VerificadorRol
 from aplicacion.seguridad.privacidad import DetectorPrivacidadArco
 from aplicacion.servicios.agente_copiloto.capa_respuesta import obtener_interprete_entrenado
 from aplicacion.servicios.agente_copiloto.resolucion_registros import ServicioResolucionRegistros
+from aplicacion.servicios.agente_copiloto.revision_optimizacion import (
+    ServicioRevisionOptimizacion,
+)
 from aplicacion.servicios.agente_copiloto.servicio_agente import ServicioAgenteCopiloto
+from aplicacion.servicios.agente_copiloto.servicio_caso_traxion import ServicioCasoTraxion
 from aplicacion.servicios.agente_copiloto.sesion_agente import AlmacenSesionesAgente
 
 enrutador_agente_copiloto = APIRouter(tags=["Agente Copiloto conversacional (AG-01 a AG-08)"])
@@ -30,10 +39,16 @@ ROLES_AGENTE = VerificadorRol(
 _candado_construccion = Lock()
 
 
-def construir_servicio_agente(
+@dataclass(frozen=True)
+class ComponentesAgente:
+    agente: ServicioAgenteCopiloto
+    caso_traxion: ServicioCasoTraxion
+
+
+def construir_componentes_agente(
     contenedor: ContenedorServicios,
     geocodificador: AdaptadorGeocodificacion,
-) -> ServicioAgenteCopiloto:
+) -> ComponentesAgente:
     almacen_sesiones = AlmacenSesionesAgente()
     resolucion = ServicioResolucionRegistros(
         repositorio=contenedor.repositorio,
@@ -42,26 +57,40 @@ def construir_servicio_agente(
         geocodificador=geocodificador,
         almacen_sesiones=almacen_sesiones,
     )
-    return ServicioAgenteCopiloto(
+    revision = ServicioRevisionOptimizacion(
+        repositorio=contenedor.repositorio,
+        servicio_plantillas=contenedor.servicio_plantillas,
+        servicio_optimizacion=contenedor.servicio_optimizacion,
+        almacen_sesiones=almacen_sesiones,
+    )
+    agente = ServicioAgenteCopiloto(
         repositorio=contenedor.repositorio,
         servicio_plantillas=contenedor.servicio_plantillas,
         resolucion=resolucion,
+        revision=revision,
         almacen_sesiones=almacen_sesiones,
         interprete=obtener_interprete_entrenado(),
     )
+    caso_traxion = ServicioCasoTraxion(
+        servicio_escenarios=contenedor.servicio_escenarios,
+        agente=agente,
+        resolucion=resolucion,
+        revision=revision,
+    )
+    return ComponentesAgente(agente=agente, caso_traxion=caso_traxion)
 
 
-def obtener_servicio_agente(solicitud: Request) -> ServicioAgenteCopiloto:
+def obtener_componentes_agente(solicitud: Request) -> ComponentesAgente:
     estado_aplicacion = solicitud.app.state
     with _candado_construccion:
-        servicio = getattr(estado_aplicacion, "servicio_agente_copiloto", None)
-        if servicio is None:
-            servicio = construir_servicio_agente(
+        componentes = getattr(estado_aplicacion, "componentes_agente_copiloto", None)
+        if componentes is None:
+            componentes = construir_componentes_agente(
                 obtener_contenedor(solicitud),
                 AdaptadorGeocodificacion(obtener_configuracion_geocodificacion()),
             )
-            estado_aplicacion.servicio_agente_copiloto = servicio
-    return servicio
+            estado_aplicacion.componentes_agente_copiloto = componentes
+    return componentes
 
 
 @enrutador_agente_copiloto.post(
@@ -74,6 +103,19 @@ def conversar_con_agente(
     scenario_id: UUID,
     solicitud: SolicitudChatAgente,
     usuario: UsuarioAutenticado = Depends(ROLES_AGENTE),
-    servicio: ServicioAgenteCopiloto = Depends(obtener_servicio_agente),
+    componentes: ComponentesAgente = Depends(obtener_componentes_agente),
 ) -> RespuestaChatAgente:
-    return servicio.conversar(scenario_id, solicitud, usuario)
+    return componentes.agente.conversar(scenario_id, solicitud, usuario)
+
+
+@enrutador_agente_copiloto.post(
+    "/demo/caso-traxion",
+    response_model=RespuestaCasoTraxion,
+    response_model_by_alias=True,
+    summary="Ejecutar el Caso Traxion del kickoff y responder las 4 preguntas del jurado",
+)
+def ejecutar_caso_traxion(
+    usuario: UsuarioAutenticado = Depends(ROLES_AGENTE),
+    componentes: ComponentesAgente = Depends(obtener_componentes_agente),
+) -> RespuestaCasoTraxion:
+    return componentes.caso_traxion.ejecutar(usuario)

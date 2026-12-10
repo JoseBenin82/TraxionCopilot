@@ -6,9 +6,11 @@ from aplicacion.dominio.enumeraciones import TipoPerfilPlantilla
 from aplicacion.errores import ErrorNoEncontrado, ErrorValidacionEntrada
 from aplicacion.esquemas.agente_copiloto import (
     AccionAgente,
+    EstadoAgente,
     IntencionPlaneador,
     PrioridadServicio,
     RespuestaChatAgente,
+    Semaforo,
     SolicitudChatAgente,
     TipoAccionAgente,
 )
@@ -33,13 +35,18 @@ from aplicacion.servicios.agente_copiloto.estado_agente import (
     evaluar_estado_agente,
     puede_optimizar,
 )
+from aplicacion.servicios.agente_copiloto.evaluacion_reglas import calcular_semaforo
 from aplicacion.servicios.agente_copiloto.redaccion_mensajes import (
     ResumenDemanda,
     opciones_para,
     redactar_estado,
+    redactar_explicacion_rutas,
     respuestas_sugeridas_para,
 )
 from aplicacion.servicios.agente_copiloto.resolucion_registros import ServicioResolucionRegistros
+from aplicacion.servicios.agente_copiloto.revision_optimizacion import (
+    ServicioRevisionOptimizacion,
+)
 from aplicacion.servicios.agente_copiloto.sesion_agente import AlmacenSesionesAgente
 from aplicacion.servicios.servicio_plantillas import ServicioPlantillas
 
@@ -69,9 +76,9 @@ INTENCION_POR_ACCION: dict[TipoAccionAgente, IntencionPlaneador] = {
 ACCION_POR_INTENCION: dict[IntencionPlaneador, TipoAccionAgente] = {
     intencion: accion for accion, intencion in INTENCION_POR_ACCION.items()
 }
-MENSAJE_POR_QUE_SIN_RUTAS = (
-    "Todavía no hay rutas optimizadas. Cuando las haya, te explico cómo quedó cada una y "
-    "si alguna regla de la plantilla no se cumple."
+MENSAJE_FALTAN_DATOS_PARA_OPTIMIZAR = "Antes de optimizar hay que completar lo que falta."
+ESTADOS_POST_OPTIMIZACION: frozenset[EstadoAgente] = frozenset(
+    {EstadoAgente.REGLA_NO_CUMPLIBLE, EstadoAgente.COMPLETO},
 )
 
 
@@ -120,12 +127,14 @@ class ServicioAgenteCopiloto:
         repositorio: RepositorioTraxCopilot,
         servicio_plantillas: ServicioPlantillas,
         resolucion: ServicioResolucionRegistros,
+        revision: ServicioRevisionOptimizacion,
         almacen_sesiones: AlmacenSesionesAgente,
         interprete: InterpreteMensajes,
     ) -> None:
         self._repositorio = repositorio
         self._servicio_plantillas = servicio_plantillas
         self._resolucion = resolucion
+        self._revision = revision
         self._almacen_sesiones = almacen_sesiones
         self._interprete = interprete
 
@@ -138,8 +147,10 @@ class ServicioAgenteCopiloto:
         turno = self._interpretar(solicitud)
         mensajes = [
             self._ejecutar_accion(self._obtener_escenario(escenario_id), turno.accion, usuario),
-            self._mensaje_por_intencion(turno),
         ]
+        mensajes.append(
+            self._ejecutar_intencion(self._obtener_escenario(escenario_id), turno, usuario),
+        )
         return self._construir_respuesta(self._obtener_escenario(escenario_id), turno, mensajes)
 
     def _obtener_escenario(self, escenario_id: UUID) -> EscenarioRespuesta:
@@ -237,14 +248,30 @@ class ServicioAgenteCopiloto:
     def _plantillas(self) -> list[PlantillaEstandar]:
         return self._servicio_plantillas.listar_plantillas()
 
-    def _mensaje_por_intencion(self, turno: TurnoConversacion) -> str | None:
+    def _ejecutar_intencion(
+        self,
+        escenario: EscenarioRespuesta,
+        turno: TurnoConversacion,
+        usuario: UsuarioAutenticado,
+    ) -> str | None:
         if turno.requiere_aclaracion:
             return MENSAJE_ACLARACION
+        if turno.intencion == IntencionPlaneador.CONFIRMAR:
+            return self._optimizar_si_esta_listo(escenario, usuario)
         if turno.intencion == IntencionPlaneador.PREGUNTAR_POR_QUE:
-            return MENSAJE_POR_QUE_SIN_RUTAS
+            return redactar_explicacion_rutas(self._revision.rutas_vigentes(escenario))
         return MENSAJES_BASE.get(turno.intencion) if turno.intencion else None
 
-    def _evaluar(self, escenario: EscenarioRespuesta) -> ResultadoAgente:
+    def _optimizar_si_esta_listo(
+        self,
+        escenario: EscenarioRespuesta,
+        usuario: UsuarioAutenticado,
+    ) -> str:
+        if not puede_optimizar(self._evaluar_datos(escenario)):
+            return MENSAJE_FALTAN_DATOS_PARA_OPTIMIZAR
+        return self._revision.optimizar(escenario, usuario)
+
+    def _evaluar_datos(self, escenario: EscenarioRespuesta) -> ResultadoAgente:
         sesion = self._almacen_sesiones.obtener_o_crear(escenario.escenario_id)
         errores = self._repositorio.obtener_errores_demanda(escenario.escenario_id)
         contexto = construir_contexto_servicio(
@@ -253,6 +280,17 @@ class ServicioAgenteCopiloto:
             escenario.total_pasajeros + len(errores),
         )
         return evaluar_estado_agente(contexto, self._resolucion.listar_pendientes(escenario))
+
+    def _evaluar(self, escenario: EscenarioRespuesta) -> ResultadoAgente:
+        resultado_datos = self._evaluar_datos(escenario)
+        if not puede_optimizar(resultado_datos):
+            return resultado_datos
+        return self._revision.evaluar(escenario) or resultado_datos
+
+    def _semaforo_si_hay_rutas(self, resultado: ResultadoAgente) -> Semaforo | None:
+        if resultado.estado not in ESTADOS_POST_OPTIMIZACION:
+            return None
+        return calcular_semaforo(resultado.alertas)
 
     def _construir_respuesta(
         self,
@@ -267,6 +305,7 @@ class ServicioAgenteCopiloto:
             total_pasajeros=escenario.total_pasajeros,
             total_excluidos=len(sesion.registros_excluidos),
             total_aproximados=len(sesion.banderas_riesgo),
+            rutas_desactualizadas=self._revision.hay_rutas_desactualizadas(escenario),
         )
         mensajes.append(redactar_estado(resultado, resumen, plantillas))
         return RespuestaChatAgente(
@@ -278,6 +317,8 @@ class ServicioAgenteCopiloto:
             opciones=opciones_para(resultado),
             respuestas_sugeridas=respuestas_sugeridas_para(resultado, plantillas),
             banderas_riesgo=[sesion.banderas_riesgo[f] for f in sorted(sesion.banderas_riesgo)],
+            alertas_reglas=list(resultado.alertas),
+            semaforo=self._semaforo_si_hay_rutas(resultado),
             listo_para_optimizar=puede_optimizar(resultado),
             intencion=turno.intencion,
             confianza=turno.confianza,

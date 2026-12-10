@@ -4,7 +4,6 @@ Siguen el patron de conftest.py: RepositorioMemoria, PROVEEDOR_LLM=local y sin r
 """
 
 from dataclasses import replace
-from pathlib import Path
 from uuid import UUID
 
 import pytest
@@ -65,12 +64,10 @@ def _obtener_escenario(cliente_api: TestClient, escenario_id: str) -> EscenarioR
     return contenedor.repositorio.obtener_escenario(UUID(escenario_id))
 
 
-def test_ag01_detecta_tres_registros_incompletos_de_chalco(
-    cliente_api: TestClient, tmp_path: Path
-) -> None:
+def test_ag01_detecta_tres_registros_incompletos_de_chalco(cliente_api: TestClient) -> None:
     encabezados = obtener_encabezados_rol(cliente_api, "PLANEADOR", "planeador.cdmx")
     escenario_id = crear_escenario_chalco(cliente_api, encabezados)
-    cargar_padron_chalco(cliente_api, encabezados, escenario_id, tmp_path)
+    cargar_padron_chalco(cliente_api, encabezados, escenario_id)
     repositorio = cliente_api.app.state.contenedor.repositorio
 
     errores = repositorio.obtener_errores_demanda(UUID(escenario_id))

@@ -1,10 +1,23 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from aplicacion.esquemas.agente_copiloto import DatoServicio, EstadoAgente, RegistroPendiente
+from aplicacion.esquemas.agente_copiloto import (
+    AlertaRegla,
+    DatoServicio,
+    EstadoAgente,
+    RegistroPendiente,
+)
 from aplicacion.servicios.agente_copiloto.cuestionario_servicio import (
     ContextoServicio,
     primer_paso_faltante,
+)
+
+ESTADOS_SIN_FALTANTES: frozenset[EstadoAgente] = frozenset(
+    {
+        EstadoAgente.LISTO_PARA_OPTIMIZAR,
+        EstadoAgente.REGLA_NO_CUMPLIBLE,
+        EstadoAgente.COMPLETO,
+    },
 )
 
 
@@ -14,6 +27,8 @@ class ResultadoAgente:
     motivo: str
     dato_faltante: DatoServicio | None = None
     registros_pendientes: tuple[RegistroPendiente, ...] = ()
+    alertas: tuple[AlertaRegla, ...] = ()
+    total_rutas: int = 0
 
 
 def evaluar_estado_agente(
@@ -40,5 +55,23 @@ def evaluar_estado_agente(
     )
 
 
+def evaluar_resultado_optimizacion(
+    alertas: Sequence[AlertaRegla],
+    total_rutas: int,
+) -> ResultadoAgente:
+    if alertas:
+        return ResultadoAgente(
+            estado=EstadoAgente.REGLA_NO_CUMPLIBLE,
+            motivo=f"Hay {len(alertas)} regla(s) de la plantilla que no se cumplen.",
+            alertas=tuple(alertas),
+            total_rutas=total_rutas,
+        )
+    return ResultadoAgente(
+        estado=EstadoAgente.COMPLETO,
+        motivo="Todas las rutas cumplen las reglas de la plantilla.",
+        total_rutas=total_rutas,
+    )
+
+
 def puede_optimizar(resultado: ResultadoAgente) -> bool:
-    return resultado.estado == EstadoAgente.LISTO_PARA_OPTIMIZAR
+    return resultado.estado in ESTADOS_SIN_FALTANTES

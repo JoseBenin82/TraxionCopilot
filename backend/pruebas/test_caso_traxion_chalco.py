@@ -4,8 +4,6 @@ Verifica que el flujo existente procesa el caso y deja aislados los 3 registros
 incompletos que el agente copiloto debera resolver con el planeador.
 """
 
-from pathlib import Path
-
 from fastapi.testclient import TestClient
 from pruebas.conftest import obtener_encabezados_rol
 from pruebas.utilidades_caso_chalco import (
@@ -15,13 +13,11 @@ from pruebas.utilidades_caso_chalco import (
 )
 
 
-def test_caso_traxion_chalco_ingesta_y_optimizacion(
-    cliente_api: TestClient, tmp_path: Path
-) -> None:
+def test_caso_traxion_chalco_ingesta_y_optimizacion(cliente_api: TestClient) -> None:
     enc_planeador = obtener_encabezados_rol(cliente_api, "PLANEADOR", "planeador.cdmx")
     escenario_id = crear_escenario_chalco(cliente_api, enc_planeador)
 
-    demanda = cargar_padron_chalco(cliente_api, enc_planeador, escenario_id, tmp_path)
+    demanda = cargar_padron_chalco(cliente_api, enc_planeador, escenario_id)
     assert demanda["total_rows_received"] == 52
     assert demanda["valid_passengers_ingested"] == 49
     assert demanda["invalid_rows_isolated"] == 3

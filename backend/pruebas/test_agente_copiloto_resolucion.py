@@ -5,7 +5,6 @@ Nominatim se simula con httpx.MockTransport: ninguna prueba sale a internet.
 
 import logging
 from dataclasses import dataclass
-from pathlib import Path
 from uuid import UUID
 
 import httpx
@@ -14,12 +13,10 @@ from aplicacion.adaptadores.geocodificacion import (
     AdaptadorGeocodificacion,
     FuenteGeocodificacion,
 )
-from aplicacion.dominio.enumeraciones import RolUsuario
 from aplicacion.errores import ErrorNoEncontrado, ErrorValidacionEntrada
 from aplicacion.esquemas.agente_copiloto import TipoRiesgo
 from aplicacion.esquemas.escenarios import EscenarioRespuesta
 from aplicacion.repositorios.repositorio_memoria import RepositorioMemoria
-from aplicacion.seguridad.autenticacion import UsuarioAutenticado
 from aplicacion.seguridad.privacidad import DetectorPrivacidadArco
 from aplicacion.servicios.agente_copiloto.resolucion_registros import (
     ServicioResolucionRegistros,
@@ -27,6 +24,7 @@ from aplicacion.servicios.agente_copiloto.resolucion_registros import (
 from aplicacion.servicios.agente_copiloto.sesion_agente import AlmacenSesionesAgente
 from fastapi.testclient import TestClient
 from pruebas.conftest import obtener_encabezados_rol
+from pruebas.utilidades_agente import USUARIO_PLANEADOR
 from pruebas.utilidades_caso_chalco import cargar_padron_chalco, crear_escenario_chalco
 from pruebas.utilidades_geocodificacion import (
     COORDENADA_CHALCO,
@@ -41,11 +39,6 @@ from pydantic import ValidationError
 
 DIRECCION_PRIVADA = "Calle Hidalgo 25, Chalco Centro"
 DIRECCION_SIN_COLONIA = "Calle Inexistente 999"
-USUARIO_PLANEADOR = UsuarioAutenticado(
-    actor_id="planeador.cdmx",
-    rol=RolUsuario.PLANEADOR,
-    nombre_mostrar="Planeador CDMX",
-)
 
 
 @dataclass
@@ -60,12 +53,11 @@ class EntornoResolucion:
 
 def _construir_entorno(
     cliente_api: TestClient,
-    carpeta: Path,
     transporte: httpx.BaseTransport,
 ) -> EntornoResolucion:
     encabezados = obtener_encabezados_rol(cliente_api, "PLANEADOR", "planeador.cdmx")
     escenario_id = crear_escenario_chalco(cliente_api, encabezados)
-    cargar_padron_chalco(cliente_api, encabezados, escenario_id, carpeta)
+    cargar_padron_chalco(cliente_api, encabezados, escenario_id)
     contenedor = cliente_api.app.state.contenedor
     servicio = ServicioResolucionRegistros(
         repositorio=contenedor.repositorio,
@@ -144,10 +136,8 @@ def test_ag03_configuracion_rechaza_protocolos_no_permitidos() -> None:
         configuracion_geocodificacion_pruebas("javascript:alert(1)")
 
 
-def test_ag03_usar_colonia_incorpora_pasajero_con_riesgo(
-    cliente_api: TestClient, tmp_path: Path
-) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
+def test_ag03_usar_colonia_incorpora_pasajero_con_riesgo(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
 
     resultado = entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
 
@@ -159,20 +149,16 @@ def test_ag03_usar_colonia_incorpora_pasajero_con_riesgo(
     assert _filas_pendientes(entorno) == [52, 53]
 
 
-def test_ag03_usar_colonia_sin_colonia_de_referencia_se_rechaza(
-    cliente_api: TestClient, tmp_path: Path
-) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
+def test_ag03_usar_colonia_sin_colonia_de_referencia_se_rechaza(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
 
     with pytest.raises(ErrorValidacionEntrada):
         entorno.servicio.usar_colonia(entorno.escenario(), 52, USUARIO_PLANEADOR)
     assert _filas_pendientes(entorno) == [51, 52, 53]
 
 
-def test_ag03_excluir_deja_el_registro_para_el_coordinador(
-    cliente_api: TestClient, tmp_path: Path
-) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
+def test_ag03_excluir_deja_el_registro_para_el_coordinador(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
 
     resultado = entorno.servicio.excluir(entorno.escenario(), 53, USUARIO_PLANEADOR)
 
@@ -185,11 +171,9 @@ def test_ag03_excluir_deja_el_registro_para_el_coordinador(
 
 
 def test_ag03_dar_direccion_guarda_solo_coordenadas(
-    cliente_api: TestClient, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    cliente_api: TestClient, caplog: pytest.LogCaptureFixture
 ) -> None:
-    entorno = _construir_entorno(
-        cliente_api, tmp_path, transporte_con_respuesta([COORDENADA_CHALCO])
-    )
+    entorno = _construir_entorno(cliente_api, transporte_con_respuesta([COORDENADA_CHALCO]))
     caplog.set_level(logging.DEBUG)
 
     resultado = entorno.servicio.dar_direccion(
@@ -206,10 +190,8 @@ def test_ag03_dar_direccion_guarda_solo_coordenadas(
     assert any(r.detalles.get("origen") == "AGENTE_COPILOTO" for r in auditoria)
 
 
-def test_ag03_dar_direccion_sin_red_ni_colonia_no_modifica_demanda(
-    cliente_api: TestClient, tmp_path: Path
-) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
+def test_ag03_dar_direccion_sin_red_ni_colonia_no_modifica_demanda(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
 
     resultado = entorno.servicio.dar_direccion(
         entorno.escenario(), 52, DIRECCION_SIN_COLONIA, USUARIO_PLANEADOR
@@ -220,12 +202,8 @@ def test_ag03_dar_direccion_sin_red_ni_colonia_no_modifica_demanda(
     assert len(entorno.repositorio.obtener_pasajeros_escenario(entorno.escenario_id)) == 49
 
 
-def test_ag03_dar_direccion_fuera_del_poligono_se_rechaza(
-    cliente_api: TestClient, tmp_path: Path
-) -> None:
-    entorno = _construir_entorno(
-        cliente_api, tmp_path, transporte_con_respuesta([COORDENADA_MONTERREY])
-    )
+def test_ag03_dar_direccion_fuera_del_poligono_se_rechaza(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_con_respuesta([COORDENADA_MONTERREY]))
 
     resultado = entorno.servicio.dar_direccion(
         entorno.escenario(), 52, DIRECCION_SIN_COLONIA, USUARIO_PLANEADOR
@@ -236,8 +214,8 @@ def test_ag03_dar_direccion_fuera_del_poligono_se_rechaza(
     assert _filas_pendientes(entorno) == [51, 52, 53]
 
 
-def test_ag03_fila_no_pendiente_se_rechaza(cliente_api: TestClient, tmp_path: Path) -> None:
-    entorno = _construir_entorno(cliente_api, tmp_path, transporte_sin_red())
+def test_ag03_fila_no_pendiente_se_rechaza(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_sin_red())
     entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
 
     with pytest.raises(ErrorNoEncontrado):
@@ -246,12 +224,8 @@ def test_ag03_fila_no_pendiente_se_rechaza(cliente_api: TestClient, tmp_path: Pa
         entorno.servicio.excluir(entorno.escenario(), 7, USUARIO_PLANEADOR)
 
 
-def test_ag03_tres_opciones_dejan_el_padron_sin_pendientes(
-    cliente_api: TestClient, tmp_path: Path
-) -> None:
-    entorno = _construir_entorno(
-        cliente_api, tmp_path, transporte_con_respuesta([COORDENADA_CHALCO])
-    )
+def test_ag03_tres_opciones_dejan_el_padron_sin_pendientes(cliente_api: TestClient) -> None:
+    entorno = _construir_entorno(cliente_api, transporte_con_respuesta([COORDENADA_CHALCO]))
 
     entorno.servicio.usar_colonia(entorno.escenario(), 51, USUARIO_PLANEADOR)
     entorno.servicio.dar_direccion(entorno.escenario(), 52, DIRECCION_PRIVADA, USUARIO_PLANEADOR)
