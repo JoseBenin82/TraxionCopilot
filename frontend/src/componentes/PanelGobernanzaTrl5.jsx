@@ -1,5 +1,79 @@
 import { formatearFechaHora, formatearPorcentaje } from '../utilidades/formateadores.js';
 
+const CATEGORIAS_KPI = [
+  {
+    id: 'operacion',
+    titulo: 'Operación y rentabilidad',
+    metricas: [
+      {
+        etiqueta: 'Adopción de rutas (meta ≥ 70%)',
+        valor: (k) => formatearPorcentaje(k.route_adoption_rate_pct),
+      },
+      {
+        etiqueta: 'Reducción km vacío',
+        valor: (k) => formatearPorcentaje(k.deadhead_reduction_avg_pct),
+      },
+      { etiqueta: 'Ocupación promedio', valor: (k) => formatearPorcentaje(k.avg_occupancy_pct) },
+    ],
+  },
+  {
+    id: 'personas',
+    titulo: 'Personas y seguridad vial',
+    metricas: [
+      {
+        etiqueta: 'Cumplimiento NOM-087',
+        valor: (k) => formatearPorcentaje(k.nom087_compliance_pct),
+      },
+      {
+        etiqueta: 'Score de estandarización',
+        valor: (k) => `${k.avg_standardization_score} / 100`,
+      },
+    ],
+  },
+  {
+    id: 'gobernanza',
+    titulo: 'Gobernanza de IA',
+    metricas: [
+      {
+        etiqueta: 'Precisión de reglas IA',
+        valor: (k) => formatearPorcentaje(k.ai_rule_translation_accuracy_pct),
+      },
+      {
+        etiqueta: 'Alucinación matemática',
+        valor: (k) => formatearPorcentaje(k.geospatial_math_hallucination_rate_pct),
+      },
+      {
+        etiqueta: 'Tiempo de cómputo',
+        valor: (k) => `${k.avg_replanning_compute_seconds_300pax} s`,
+      },
+      {
+        etiqueta: 'Trazabilidad ARCO',
+        valor: (k) => formatearPorcentaje(k.arco_audit_traceability_pct),
+      },
+    ],
+  },
+];
+
+function MetricasPorCategoria({ kpis }) {
+  return (
+    <div className="grupos-kpi">
+      {CATEGORIAS_KPI.map((categoria) => (
+        <section key={categoria.id} className={`grupo-kpi categoria-${categoria.id}`}>
+          <h3 className="titulo-grupo-kpi">{categoria.titulo}</h3>
+          <div className="rejilla-metricas">
+            {categoria.metricas.map((metrica) => (
+              <div key={metrica.etiqueta} className="caja-metrica">
+                <span className="etiqueta">{metrica.etiqueta}</span>
+                <span className="valor">{metrica.valor(kpis)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 export default function PanelGobernanzaTrl5({
   kpisServicio,
   bitacoraAuditoria,
@@ -26,56 +100,7 @@ export default function PanelGobernanzaTrl5({
         </button>
       </div>
 
-      {kpisServicio && (
-        <div className="rejilla-metricas">
-          <div className="caja-metrica">
-            <span className="etiqueta">Adopcion rutas (Meta &gt;= 70%)</span>
-            <span className="valor">
-              {formatearPorcentaje(kpisServicio.route_adoption_rate_pct)}
-            </span>
-          </div>
-          <div className="caja-metrica">
-            <span className="etiqueta">Reduccion km vacio</span>
-            <span className="valor">
-              {formatearPorcentaje(kpisServicio.deadhead_reduction_avg_pct)}
-            </span>
-          </div>
-          <div className="caja-metrica">
-            <span className="etiqueta">Ocupacion promedio</span>
-            <span className="valor">{formatearPorcentaje(kpisServicio.avg_occupancy_pct)}</span>
-          </div>
-          <div className="caja-metrica">
-            <span className="etiqueta">Cumplimiento NOM-087</span>
-            <span className="valor">{formatearPorcentaje(kpisServicio.nom087_compliance_pct)}</span>
-          </div>
-          <div className="caja-metrica">
-            <span className="etiqueta">Score promedio</span>
-            <span className="valor">{kpisServicio.avg_standardization_score} / 100</span>
-          </div>
-          <div className="caja-metrica">
-            <span className="etiqueta">Precision reglas IA</span>
-            <span className="valor">
-              {formatearPorcentaje(kpisServicio.ai_rule_translation_accuracy_pct)}
-            </span>
-          </div>
-          <div className="caja-metrica">
-            <span className="etiqueta">Alucinacion matematica</span>
-            <span className="valor">
-              {formatearPorcentaje(kpisServicio.geospatial_math_hallucination_rate_pct)}
-            </span>
-          </div>
-          <div className="caja-metrica">
-            <span className="etiqueta">Tiempo computo promedio</span>
-            <span className="valor">{kpisServicio.avg_replanning_compute_seconds_300pax} s</span>
-          </div>
-          <div className="caja-metrica">
-            <span className="etiqueta">Trazabilidad ARCO</span>
-            <span className="valor">
-              {formatearPorcentaje(kpisServicio.arco_audit_traceability_pct)}
-            </span>
-          </div>
-        </div>
-      )}
+      {kpisServicio && <MetricasPorCategoria kpis={kpisServicio} />}
 
       <h3>Bitacora Auditable de Decisiones ({bitacoraAuditoria.length} eventos)</h3>
       <table className="tabla-datos">
