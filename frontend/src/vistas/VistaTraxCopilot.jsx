@@ -8,7 +8,7 @@ import EtapaDemandaArco from '../componentes/EtapaDemandaArco.jsx';
 import EtapaExportacionTaas from '../componentes/EtapaExportacionTaas.jsx';
 import EtapaOptimizacionVrp from '../componentes/EtapaOptimizacionVrp.jsx';
 import EtapaPlantillaEstandares from '../componentes/EtapaPlantillaEstandares.jsx';
-import PanelChatCopiloto from '../componentes/PanelChatCopiloto.jsx';
+import WidgetChatCopiloto from '../componentes/WidgetChatCopiloto.jsx';
 import { BarraProgreso } from '../componentes/ui/Cargador.jsx';
 import { EsqueletoMapa, EsqueletoTablero } from '../componentes/ui/Esqueletos.jsx';
 
@@ -170,8 +170,8 @@ export default function VistaTraxCopilot({ flujo, rolSeleccionado, token }) {
       <BarraProgreso activa={flujo.estaCargando} />
       <main className="area-trabajo" aria-busy={flujo.estaCargando}>
         <EspacioOperativoPrincipal flujo={flujo} rolSeleccionado={rolSeleccionado} />
-        <PanelChatCopiloto token={token} escenarioActivo={flujo.escenarioActivo} />
       </main>
+      <WidgetChatCopiloto token={token} escenarioActivo={flujo.escenarioActivo} />
     </>
   );
 }

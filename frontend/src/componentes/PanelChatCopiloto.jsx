@@ -68,6 +68,19 @@ function ResumenCasoTraxion({ caso, alVolver }) {
   );
 }
 
+function AvatarChat({ autor }) {
+  const esAgente = autor !== 'planeador';
+  return (
+    <span
+      className={`avatar-chat ${esAgente ? 'agente' : 'planeador'}`}
+      title={esAgente ? 'Agente' : 'Tú'}
+    >
+      <Icono nombre={esAgente ? 'robot' : 'user'} tamano={esAgente ? 18 : 16} />
+      <span className="texto-oculto">{esAgente ? 'Agente:' : 'Tú:'}</span>
+    </span>
+  );
+}
+
 function ListaMensajes({ mensajes, estaEscribiendo }) {
   const finalLista = useRef(null);
 
@@ -78,15 +91,19 @@ function ListaMensajes({ mensajes, estaEscribiendo }) {
   return (
     <div className="lista-mensajes-chat" aria-live="polite">
       {mensajes.map((mensaje) => (
-        <p key={mensaje.id} className={`burbuja-chat ${mensaje.autor}`}>
-          {mensaje.texto}
-        </p>
+        <div key={mensaje.id} className={`fila-mensaje ${mensaje.autor}`}>
+          <AvatarChat autor={mensaje.autor} />
+          <p className={`burbuja-chat ${mensaje.autor}`}>{mensaje.texto}</p>
+        </div>
       ))}
       {estaEscribiendo && (
-        <p className="burbuja-chat agente indicador-escribiendo">
-          <CargadorPuntos />
-          <span className="texto-oculto">El agente está escribiendo</span>
-        </p>
+        <div className="fila-mensaje agente">
+          <AvatarChat autor="agente" />
+          <p className="burbuja-chat agente indicador-escribiendo">
+            <CargadorPuntos />
+            <span className="texto-oculto">El agente está escribiendo</span>
+          </p>
+        </div>
       )}
       <div ref={finalLista} />
     </div>
@@ -317,21 +334,39 @@ function ConversacionAgente({ chat }) {
   );
 }
 
-export default function PanelChatCopiloto({ token, escenarioActivo }) {
+export default function PanelChatCopiloto({ token, escenarioActivo, alColapsar }) {
   const chat = useChatCopiloto(token, escenarioActivo?.scenario_id);
 
   return (
     <section className="tarjeta panel-chat-copiloto">
-      <div className="cabecera-item">
-        <h2>Agente copiloto</h2>
-        <button
-          type="button"
-          className="boton boton-secundario"
-          disabled={!token || chat.estaEscribiendo}
-          onClick={chat.ejecutarCasoTraxion}
-        >
-          Ejecutar Caso Traxión
-        </button>
+      <div className="cabecera-item cabecera-chat">
+        <h2>
+          <span className="avatar-chat agente">
+            <Icono nombre="robot" tamano={18} />
+          </span>
+          Agente copiloto
+        </h2>
+        <div className="acciones-cabecera-chat">
+          <button
+            type="button"
+            className="boton boton-secundario"
+            disabled={!token || chat.estaEscribiendo}
+            onClick={chat.ejecutarCasoTraxion}
+          >
+            Caso Traxión
+          </button>
+          {alColapsar && (
+            <button
+              type="button"
+              className="boton-icono"
+              onClick={alColapsar}
+              aria-label="Colapsar agente copiloto"
+              title="Colapsar"
+            >
+              <Icono nombre="minus" />
+            </button>
+          )}
+        </div>
       </div>
       <p className="subtitulo-seccion">
         El código decide y el agente solo conversa: pregunta lo que falta, nunca inventa ubicaciones
