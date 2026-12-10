@@ -8,6 +8,7 @@ import EtapaDemandaArco from './componentes/EtapaDemandaArco.jsx';
 import EtapaExportacionTaas from './componentes/EtapaExportacionTaas.jsx';
 import EtapaOptimizacionVrp from './componentes/EtapaOptimizacionVrp.jsx';
 import EtapaPlantillaEstandares from './componentes/EtapaPlantillaEstandares.jsx';
+import PanelChatCopiloto from './componentes/PanelChatCopiloto.jsx';
 import PanelGobernanzaTrl5 from './componentes/PanelGobernanzaTrl5.jsx';
 import { useFlujoTraxCopilot } from './hooks/useFlujoTraxCopilot.js';
 import { useSesionRbac } from './hooks/useSesionRbac.js';
@@ -239,6 +240,9 @@ export default function Aplicacion() {
           rolSeleccionado={rolSeleccionado}
           mostrandoGobernanza={mostrandoGobernanza}
         />
+        {!mostrandoGobernanza && (
+          <PanelChatCopiloto token={sesion?.token} escenarioActivo={flujo.escenarioActivo} />
+        )}
       </main>
     </div>
   );
