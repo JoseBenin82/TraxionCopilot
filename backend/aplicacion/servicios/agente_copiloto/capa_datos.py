@@ -1,5 +1,10 @@
 from aplicacion.esquemas.agente_copiloto import IntencionPlaneador
 
+# Intenciones que se detectan solo por reglas de palabras clave, sin entrenar la red.
+INTENCIONES_SOLO_POR_REGLA: frozenset[IntencionPlaneador] = frozenset(
+    {IntencionPlaneador.PREGUNTAR_IMPACTO},
+)
+
 FRASES_POR_INTENCION: dict[IntencionPlaneador, tuple[str, ...]] = {
     IntencionPlaneador.DAR_DIRECCION: (
         "te paso la direccion",
@@ -173,6 +178,7 @@ MENSAJES_BASE: dict[IntencionPlaneador, str] = {
         "- Resolver registros sin ubicación: escribir la dirección, usar la colonia de "
         "referencia o excluirlo para el coordinador.\n"
         "- Avisarte si alguna ruta no cumple una regla de la plantilla.\n"
+        "- Darte costos, ahorro, CO2 y KPIs del tablero de impacto una vez optimizado.\n"
         'Pregúntame "¿qué falta?" en cualquier momento.'
     ),
     IntencionPlaneador.CANCELAR: "De acuerdo, no hago ningún cambio.",

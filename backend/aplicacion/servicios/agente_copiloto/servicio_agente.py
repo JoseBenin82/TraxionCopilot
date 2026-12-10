@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from aplicacion.dominio.enumeraciones import TipoPerfilPlantilla
-from aplicacion.errores import ErrorNoEncontrado, ErrorValidacionEntrada
+from aplicacion.errores import ErrorDominio, ErrorNoEncontrado, ErrorValidacionEntrada
 from aplicacion.esquemas.agente_copiloto import (
     AccionAgente,
     EstadoAgente,
@@ -36,6 +36,10 @@ from aplicacion.servicios.agente_copiloto.estado_agente import (
     puede_optimizar,
 )
 from aplicacion.servicios.agente_copiloto.evaluacion_reglas import calcular_semaforo
+from aplicacion.servicios.agente_copiloto.redaccion_impacto import (
+    MENSAJE_SIN_RUTAS_IMPACTO,
+    redactar_impacto,
+)
 from aplicacion.servicios.agente_copiloto.redaccion_mensajes import (
     ResumenDemanda,
     opciones_para,
@@ -48,6 +52,7 @@ from aplicacion.servicios.agente_copiloto.revision_optimizacion import (
     ServicioRevisionOptimizacion,
 )
 from aplicacion.servicios.agente_copiloto.sesion_agente import AlmacenSesionesAgente
+from aplicacion.servicios.servicio_impacto_exportacion import ServicioImpactoExportacion
 from aplicacion.servicios.servicio_plantillas import ServicioPlantillas
 
 CONFIANZA_ACCION_DIRECTA = 1.0
@@ -130,6 +135,7 @@ class ServicioAgenteCopiloto:
         revision: ServicioRevisionOptimizacion,
         almacen_sesiones: AlmacenSesionesAgente,
         interprete: InterpreteMensajes,
+        servicio_impacto: ServicioImpactoExportacion,
     ) -> None:
         self._repositorio = repositorio
         self._servicio_plantillas = servicio_plantillas
@@ -137,6 +143,7 @@ class ServicioAgenteCopiloto:
         self._revision = revision
         self._almacen_sesiones = almacen_sesiones
         self._interprete = interprete
+        self._servicio_impacto = servicio_impacto
 
     def conversar(
         self,
@@ -260,7 +267,18 @@ class ServicioAgenteCopiloto:
             return self._optimizar_si_esta_listo(escenario, usuario)
         if turno.intencion == IntencionPlaneador.PREGUNTAR_POR_QUE:
             return redactar_explicacion_rutas(self._revision.rutas_vigentes(escenario))
+        if turno.intencion == IntencionPlaneador.PREGUNTAR_IMPACTO:
+            return self._responder_impacto(escenario)
         return MENSAJES_BASE.get(turno.intencion) if turno.intencion else None
+
+    def _responder_impacto(self, escenario: EscenarioRespuesta) -> str:
+        if not self._revision.rutas_vigentes(escenario):
+            return MENSAJE_SIN_RUTAS_IMPACTO
+        try:
+            tablero = self._servicio_impacto.obtener_tablero_impacto(escenario.escenario_id)
+        except ErrorDominio as error:
+            return error.mensaje
+        return redactar_impacto(tablero)
 
     def _optimizar_si_esta_listo(
         self,

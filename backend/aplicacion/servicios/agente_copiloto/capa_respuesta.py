@@ -31,6 +31,14 @@ PATRON_PALABRA_DIRECCION = re.compile(
 PATRON_DIGITO = re.compile(r"\d")
 PATRON_PISTA_HORA = re.compile(r"\b(?:entrada|entran|a las|hora|am|pm|a m|p m)\b")
 PATRON_CODIGO_PLANTILLA = re.compile(r"\bTPL-[A-Z]+-\d+\b", re.IGNORECASE)
+PATRON_IMPACTO = re.compile(
+    r"\b(?:kpis?|indicador\w*|impacto|emision\w*|co2\w*|carbono|diesel|litros?|"
+    r"electric\w*|ahorro\w*|costos?|gastos?)\b|"
+    r"\bcuant\w*\s+(?:cuesta\w*|ahorr\w*|gast\w*|contamin\w*)",
+)
+PATRON_PRIORIDAD_COSTO = re.compile(
+    r"\b(?:menos|bajar|reducir|ahorrar|prioriz\w*)\s+(?:el\s+)?costos?\b"
+)
 
 
 class FuenteInterpretacion(StrEnum):
@@ -64,6 +72,12 @@ def _extraer_hora_entrada(mensaje: str, texto_norm: str) -> str | None:
     return normalizar_hora_entrada(mensaje)
 
 
+def _es_pregunta_de_impacto(texto_norm: str) -> bool:
+    if PATRON_PRIORIDAD_COSTO.search(texto_norm):
+        return False
+    return bool(PATRON_IMPACTO.search(texto_norm))
+
+
 def detectar_intencion_por_reglas(mensaje: str, texto_norm: str) -> IntencionPlaneador | None:
     if PATRON_EXCLUIR.search(texto_norm):
         return IntencionPlaneador.EXCLUIR_REGISTRO
@@ -71,6 +85,8 @@ def detectar_intencion_por_reglas(mensaje: str, texto_norm: str) -> IntencionPla
         return IntencionPlaneador.DAR_DIRECCION
     if PATRON_CODIGO_PLANTILLA.search(mensaje):
         return IntencionPlaneador.RESPONDER_DATO_SERVICIO
+    if _es_pregunta_de_impacto(texto_norm):
+        return IntencionPlaneador.PREGUNTAR_IMPACTO
     if _extraer_hora_entrada(mensaje, texto_norm):
         return IntencionPlaneador.RESPONDER_DATO_SERVICIO
     return None

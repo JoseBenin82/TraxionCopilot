@@ -70,6 +70,7 @@ def construir_componentes_agente(
         revision=revision,
         almacen_sesiones=almacen_sesiones,
         interprete=obtener_interprete_entrenado(),
+        servicio_impacto=contenedor.servicio_impacto_exportacion,
     )
     caso_traxion = ServicioCasoTraxion(
         servicio_escenarios=contenedor.servicio_escenarios,

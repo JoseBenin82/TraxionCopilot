@@ -11,6 +11,7 @@ const TEXTO_SEMAFORO = Object.freeze({
 
 const MENSAJE_OPTIMIZAR = 'optimiza';
 const MENSAJE_POR_QUE = '¿por qué esa ruta?';
+const MENSAJE_IMPACTO = '¿cuánto ahorramos y cuáles son los KPIs?';
 
 function SemaforoAgente({ semaforo }) {
   if (!semaforo) {
@@ -165,14 +166,24 @@ function BotonesOpciones({ respuesta, deshabilitado, alAccion, alMensaje, alPedi
         </button>
       )}
       {respuesta.traffic_light && (
-        <button
-          type="button"
-          className="chip"
-          disabled={deshabilitado}
-          onClick={() => alMensaje(MENSAJE_POR_QUE)}
-        >
-          ¿Por qué esas rutas?
-        </button>
+        <>
+          <button
+            type="button"
+            className="chip"
+            disabled={deshabilitado}
+            onClick={() => alMensaje(MENSAJE_POR_QUE)}
+          >
+            ¿Por qué esas rutas?
+          </button>
+          <button
+            type="button"
+            className="chip"
+            disabled={deshabilitado}
+            onClick={() => alMensaje(MENSAJE_IMPACTO)}
+          >
+            Costos y KPIs
+          </button>
+        </>
       )}
     </div>
   );
