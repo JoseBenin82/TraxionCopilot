@@ -21,7 +21,7 @@ export default function EtapaAuditoriaAsIs({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 3 — Auditoria de Rutas Actuales As-Is (CU-03, Opcional)</h2>
+      <h2>Etapa 3 — Auditoria de Rutas Actuales As-Is (Opcional)</h2>
       <p className="subtitulo-seccion">
         Evalua rutas disenadas manualmente contra la plantilla activa y calcula el Score de
         Estandarizacion (0-100) resaltando fallas criticas en el mapa.

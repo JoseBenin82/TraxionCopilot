@@ -8,6 +8,7 @@ import EtapaDemandaArco from '../componentes/EtapaDemandaArco.jsx';
 import EtapaExportacionTaas from '../componentes/EtapaExportacionTaas.jsx';
 import EtapaOptimizacionVrp from '../componentes/EtapaOptimizacionVrp.jsx';
 import EtapaPlantillaEstandares from '../componentes/EtapaPlantillaEstandares.jsx';
+import PanelChatCopiloto from '../componentes/PanelChatCopiloto.jsx';
 
 const MapaRutasInteractivo = lazy(() => import('../componentes/MapaRutasInteractivo.jsx'));
 const EtapaTableroImpacto = lazy(() => import('../componentes/EtapaTableroImpacto.jsx'));
@@ -144,7 +145,7 @@ function EspacioOperativoPrincipal({ flujo, rolSeleccionado }) {
 }
 
 /** Vista 1 (Trax Router): flujo operativo TraxCopilot, etapas 1 a 8. */
-export default function VistaTraxCopilot({ flujo, rolSeleccionado }) {
+export default function VistaTraxCopilot({ flujo, rolSeleccionado, token }) {
   return (
     <>
       <BarraEtapasFlujo
@@ -158,6 +159,7 @@ export default function VistaTraxCopilot({ flujo, rolSeleccionado }) {
       />
       <main className="area-trabajo">
         <EspacioOperativoPrincipal flujo={flujo} rolSeleccionado={rolSeleccionado} />
+        <PanelChatCopiloto token={token} escenarioActivo={flujo.escenarioActivo} />
       </main>
     </>
   );

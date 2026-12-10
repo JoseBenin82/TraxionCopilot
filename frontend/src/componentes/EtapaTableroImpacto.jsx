@@ -14,7 +14,7 @@ export default function EtapaTableroImpacto({
   if (!tableroImpacto) {
     return (
       <section className="tarjeta">
-        <h2>Etapa 7 — Tablero de Impacto Financiero, Operativo y ASG (CU-07)</h2>
+        <h2>Etapa 7 — Tablero de Impacto Financiero, Operativo y ASG</h2>
         <p className="subtitulo-seccion">
           Ejecuta primero la optimizacion determinista (Etapa 5) para consolidar el Balanced
           Scorecard Antes vs. Despues.
@@ -149,7 +149,7 @@ export default function EtapaTableroImpacto({
 
         {social && (
           <article className="tarjeta-bsc social">
-            <h3>Impacto Social — Movilidad con Causa (CU-09)</h3>
+            <h3>Impacto Social — Movilidad con Causa</h3>
             <p>
               Beneficiarios atendidos: <strong>{social.beneficiaries_served} personas</strong>
             </p>

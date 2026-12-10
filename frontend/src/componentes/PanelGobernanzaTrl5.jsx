@@ -10,7 +10,7 @@ export default function PanelGobernanzaTrl5({
     <section className="tarjeta">
       <div className="cabecera-item">
         <div>
-          <h2>Gobernanza IA Responsable y KPIs del Servicio (TRL 5)</h2>
+          <h2>Gobernanza IA Responsable y KPIs del Servicio</h2>
           <p className="subtitulo-seccion">
             Evidencia auditable ARCO / ISO 27001, trazabilidad de decisiones humanas y metricas
             agregadas de validacion.

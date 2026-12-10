@@ -22,7 +22,7 @@ export default function EtapaCopilotoReglas({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 4 — Copiloto IA de Reglas Locales (CU-04)</h2>
+      <h2>Etapa 4 — Copiloto IA de Reglas Locales</h2>
       <p className="subtitulo-seccion">
         Gate 2 (Integridad Normativa): traduce lenguaje natural a JSON estructurado sin PII bajo
         politica cero retencion y bloquea conflictos con Reglas Duras (NOM-087 / capacidad / ISO

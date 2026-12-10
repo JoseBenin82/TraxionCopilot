@@ -62,7 +62,9 @@ export default function Aplicacion() {
     {
       id: TAB_TRAX_ROUTER,
       etiqueta: 'Trax Router',
-      render: () => <VistaTraxCopilot flujo={flujo} rolSeleccionado={rolSeleccionado} />,
+      render: () => (
+        <VistaTraxCopilot flujo={flujo} rolSeleccionado={rolSeleccionado} token={sesion?.token} />
+      ),
     },
     {
       id: TAB_MONITOR,

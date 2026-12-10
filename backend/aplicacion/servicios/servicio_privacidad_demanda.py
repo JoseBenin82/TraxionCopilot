@@ -33,6 +33,7 @@ COLUMNAS_ID = ("id", "id_empleado", "id_alumno", "id_pasajero", "empleado_id", "
 COLUMNAS_LAT = ("lat", "latitud", "latitude")
 COLUMNAS_LON = ("lon", "lng", "longitud", "longitude")
 COLUMNAS_TURNO = ("turno", "shift", "shift_id", "turno_id")
+COLUMNAS_COLONIA = ("colonia_referencia", "colonia")
 
 
 def _buscar_valor_fila(fila_norm: dict[str, str], candidatas: tuple[str, ...]) -> str:
@@ -258,7 +259,11 @@ class ServicioEscenariosDemanda:
                 FilaErrorDemanda(
                     numero_fila=numero_fila,
                     motivo=coords,
-                    contenido_sanitizado=f"lat={lat_texto},lon={lon_texto}",
+                    contenido_sanitizado=(
+                        f"lat={lat_texto},lon={lon_texto},"
+                        f"turno={_buscar_valor_fila(fila_norm, COLUMNAS_TURNO)},"
+                        f"colonia={_buscar_valor_fila(fila_norm, COLUMNAS_COLONIA)}"
+                    ),
                 ),
             )
         lat_valor, lon_valor = coords

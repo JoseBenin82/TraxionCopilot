@@ -36,7 +36,7 @@ export default function EtapaOptimizacionVrp({
 
   return (
     <section className="tarjeta">
-      <h2>Etapa 5 — Motor Determinista VRP y Validacion NOM-087 (CU-05)</h2>
+      <h2>Etapa 5 — Motor Determinista VRP y Validacion NOM-087</h2>
       <p className="subtitulo-seccion">
         Gate 3 (0% alucinacion matematica): Clustering geoespacial (scikit-learn) + CVRPTW (Google
         OR-Tools) + Validador bloqueante NOM-087/LFT + Deteccion de rutas EV (&lt; 120 km/dia).
@@ -75,8 +75,8 @@ export default function EtapaOptimizacionVrp({
 
             {esModoSocial && (
               <div className="item-tarjeta" style={{ marginBottom: '10px' }}>
-                <strong>Modo Movilidad con Causa activo (CU-09):</strong> maximiza beneficiarios
-                atendidos dentro del presupuesto donado.
+                <strong>Modo Movilidad con Causa activo:</strong> maximiza beneficiarios atendidos
+                dentro del presupuesto donado.
                 <div className="rejilla-formulario" style={{ marginTop: '8px' }}>
                   <div className="campo-formulario">
                     <label htmlFor="unidades-donadas">Maximo unidades donadas</label>
