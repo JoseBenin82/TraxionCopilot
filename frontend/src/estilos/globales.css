@@ -1029,3 +1029,107 @@ body {
 .grupo-kpi .rejilla-metricas {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
+
+/* ===== Etapas con esquinas cuadradas ===== */
+.boton-etapa {
+  border-radius: 6px;
+}
+
+/* ===== KPIs de la auditoria con el estilo del Monitor ===== */
+.tarjeta-auditoria .grupos-kpi {
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+
+.tarjeta-auditoria .grupo-kpi .rejilla-metricas {
+  margin: 0;
+  gap: 8px;
+}
+
+.tarjeta-auditoria .titulo-grupo-kpi {
+  margin-bottom: 6px;
+  font-size: 0.72rem;
+}
+
+.tarjeta-auditoria .caja-metrica {
+  padding: 8px 10px;
+}
+
+.tarjeta-auditoria .caja-metrica .valor {
+  font-size: 1.02rem;
+}
+
+/* ===== Bitacora: orden por fecha y paginador ===== */
+.boton-orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.boton-orden:hover {
+  background: rgba(15, 23, 42, 0.06);
+  color: var(--azul-traxion);
+}
+
+.boton-orden:focus-visible {
+  outline: 2px solid var(--azul-acento);
+}
+
+.paginador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 12px;
+  font-size: 0.82rem;
+  color: var(--texto-secundario);
+}
+
+.paginador-tamano {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.paginador-tamano select {
+  padding: 4px 8px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 6px;
+  font: inherit;
+  background: #ffffff;
+}
+
+.paginador-botones {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.paginador-pagina {
+  padding: 0 8px;
+  font-weight: 600;
+  color: var(--texto-principal);
+}
+
+.boton-pagina {
+  border: 1px solid var(--borde-suave);
+  background: #ffffff;
+}
+
+.boton-pagina:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.boton-pagina:disabled:hover {
+  background: #ffffff;
+}
